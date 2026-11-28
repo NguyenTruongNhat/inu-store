@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using INuStore.Domain.Exceptions;
 using INuStore.UseCase.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -18,11 +18,15 @@ internal sealed class ExceptionHandlingMiddleware : IMiddleware
         {
             await next(context);
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            _logger.LogError(e, e.Message);
+            _logger.LogError(
+                exception,
+                "Unhandled exception on {RequestMethod} {RequestPath}",
+                context.Request.Method,
+                context.Request.Path);
 
-            await HandleExceptionAsync(context, e);
+            await HandleExceptionAsync(context, exception);
         }
     }
 

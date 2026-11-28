@@ -2,6 +2,7 @@ using INuStore.Contract.Service.V1.File;
 using INuStore.Domain.Entities.Files;
 using INuStore.UseCase.Abstractions.Storage;
 using INuStore.UseCase.Abstractions.UnitOfWork;
+using INuStore.UseCase.Exceptions;
 
 namespace INuStore.UseCase.UseCases.V1.FileService;
 
@@ -14,7 +15,7 @@ public sealed class FileService(IEnumerable<IFileStorage> providers, IUnitOfWork
 
         var storage = providers.SingleOrDefault(provider =>
             string.Equals(provider.Provider.ToString(), parameter?.Value, StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidOperationException("FileStorageProvider is missing or unsupported.");
+            ?? throw new FileStorageProviderConfigurationException();
 
         var id = Guid.NewGuid();
         var key = id.ToString("N");

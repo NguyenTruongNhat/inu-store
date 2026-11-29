@@ -1,5 +1,7 @@
 using ApiGateway.DependencyInjection.Extensions;
+using INuStore.API.Authorization;
 using INuStore.API.Middlewares;
+using INuStore.UseCase.Abstractions.Security;
 using Microsoft.AspNetCore.Mvc.Versioning;
 
 namespace INuStore.API.DependencyInjection.Extensions;
@@ -22,6 +24,10 @@ public static class ServiceCollectionExtensions
 
         services.AddJwtAuthenticationApi(configuration);
         services.AddAuthorizationApi();
+
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, CurrentUser>();
+
 
         return services;
     }

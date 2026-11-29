@@ -1,4 +1,5 @@
 using Amazon;
+using Amazon.S3;
 using Amazon.SimpleEmailV2;
 using INuStore.Infrastructure.Authentication;
 using INuStore.Infrastructure.Caching;
@@ -123,12 +124,24 @@ public static class ServiceCollectionExtensions
                 .AddTransient<IFileStorage>(serviceProvider =>
                 {
                     var environment = serviceProvider.GetRequiredService<IHostEnvironment>();
-                    var relativePath = configuration["FileStorage:Local:RootPath"]
-                        ?? "App_Data/uploads";
+                    var relativePath = configuration["FileStorage:Local:RootPath"] ?? "App_Data/uploads";
 
                     var rootPath = Path.GetFullPath(relativePath, environment.ContentRootPath);
                     return new LocalFileStorage(rootPath);
                 });
+
+        // Add S3 file storage configuration
+        var s3Section = configuration.GetSection(S3StorageOptions.SectionName);
+        services.AddOptions<S3StorageOptions>().Bind(s3Section).ValidateDataAnnotations();
+
+        services.AddSingleton<IAmazonS3>(provider =>
+        {
+            var options = provider.GetRequiredService<IOptions<S3StorageOptions>>().Value;
+
+            return new AmazonS3Client(options.AccessKeyId, options.SecretAccessKey, RegionEndpoint.GetBySystemName(options.Region));
+        });
+
+        services.AddTransient<IFileStorage, S3FileStorage>();
     }
 
     public static void AddRedisInfrastructure(this IServiceCollection services, IConfiguration configuration)

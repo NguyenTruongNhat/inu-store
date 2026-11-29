@@ -127,7 +127,7 @@ Mục tiêu: Ôn tập File I/O, Stream và object storage.
 - [ ] **6.5** Xóa file.
 - [ ] **6.6** Quản lý metadata của file.
 - [ ] **6.7** Lưu file vào local storage.
-- [ ] **6.8** Tích hợp AWS S3 hoặc MinIO.
+- [x] **6.8** Tích hợp AWS S3 hoặc MinIO.
 - [ ] **6.9** Upload file bằng presigned URL.
 - [ ] **6.10** Download file bằng presigned URL.
 - [ ] **6.11** Streaming file dung lượng lớn.

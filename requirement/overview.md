@@ -123,10 +123,10 @@ Mục tiêu: Ôn tập File I/O, Stream và object storage.
 - [x] **6.1** Upload file.
 - [ ] **6.2** Upload nhiều file cùng lúc.
 - [ ] **6.3** Validate dung lượng và định dạng file.
-- [ ] **6.4** Download file.
+- [x] **6.4** Download file.
 - [ ] **6.5** Xóa file.
 - [ ] **6.6** Quản lý metadata của file.
-- [ ] **6.7** Lưu file vào local storage.
+- [x] **6.7** Lưu file vào local storage.
 - [x] **6.8** Tích hợp AWS S3 hoặc MinIO.
 - [ ] **6.9** Upload file bằng presigned URL.
 - [ ] **6.10** Download file bằng presigned URL.

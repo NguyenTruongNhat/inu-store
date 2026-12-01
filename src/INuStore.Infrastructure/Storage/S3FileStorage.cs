@@ -39,4 +39,24 @@ public sealed class S3FileStorage(IAmazonS3 client, IOptions<S3StorageOptions> o
 
         await client.DeleteObjectAsync(request, cancellationToken);
     }
+
+    public async Task<FileReadResult?> OpenReadAsync(string key, CancellationToken cancellationToken)
+    {
+        var request = new GetObjectRequest
+        {
+            BucketName = _bucketName,
+            Key = key
+        };
+
+        try
+        {
+            var response = await client.GetObjectAsync(request, cancellationToken);
+
+            return new FileReadResult(response.ResponseStream, response);
+        }
+        catch (AmazonS3Exception exception) when (exception.ErrorCode == "NoSuchKey")
+        {
+            return null;
+        }
+    }
 }

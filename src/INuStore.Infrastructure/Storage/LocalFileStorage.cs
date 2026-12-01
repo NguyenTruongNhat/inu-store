@@ -49,6 +49,28 @@ public sealed class LocalFileStorage(string rootPath) : IFileStorage
         return Task.CompletedTask;
     }
 
+    public Task<FileReadResult?> OpenReadAsync(string key, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        try
+        {
+            var stream = new FileStream(
+                GetPath(key),
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                bufferSize: 64 * 1024,
+                useAsync: true);
+
+            return Task.FromResult<FileReadResult?>(new FileReadResult(stream));
+        }
+        catch (IOException exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return Task.FromResult<FileReadResult?>(null);
+        }
+    }
+
     private string GetPath(string key)
     {
         if (!Guid.TryParseExact(key, "N", out _))

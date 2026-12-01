@@ -32,7 +32,7 @@ public static class ServiceCollectionExtensions
                .AddTransient<IAuthService, AuthService>()
                .AddScoped<FirstLoginNotificationService>()
                .AddScoped<IEmailTemplateRenderer, EmailTemplateRenderer>()
-               .AddScoped<FileService>()
+               .AddScoped<IFileService, FileService>()
                ;
 
     public static IServiceCollection AddAppMappings(this IServiceCollection services)

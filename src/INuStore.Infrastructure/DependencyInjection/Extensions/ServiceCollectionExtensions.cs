@@ -69,8 +69,8 @@ public static class ServiceCollectionExtensions
             #region ============== SQL-SERVER-STRATEGY- UnitOfWork 2 ==============
             builder
             .EnableDetailedErrors(true)
-            .EnableSensitiveDataLogging(true)
-            .UseLazyLoadingProxies(false)
+            .EnableSensitiveDataLogging(true) // need to be disabled in production for security reasons
+            //.UseLazyLoadingProxies(false)
             .UseSqlServer(
                 connectionString: configuration.GetConnectionString("ConnectionStrings"),
                 sqlServerOptionsAction: optionsBuilder

@@ -9,4 +9,5 @@ public interface IFileStorage
     Task<long> SaveAsync(string key, Stream content, CancellationToken cancellationToken);
 
     Task DeleteAsync(string key, CancellationToken cancellationToken);
+    Task<FileReadResult?> OpenReadAsync(string key, CancellationToken cancellationToken);
 }

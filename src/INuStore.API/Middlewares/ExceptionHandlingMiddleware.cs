@@ -1,6 +1,8 @@
 using System.Text.Json;
+using INuStore.Domain.Entities.Files;
 using INuStore.Domain.Exceptions;
 using INuStore.UseCase.Exceptions;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace INuStore.API.Middlewares;
@@ -49,13 +51,20 @@ internal sealed class ExceptionHandlingMiddleware : IMiddleware
         await httpContext.Response.WriteAsync(JsonSerializer.Serialize(response));
     }
 
+    private static bool IsDuplicateStoredFile(Exception exception)
+        => exception is DbUpdateException { InnerException: SqlException { Number: 2627 } } updateException
+            && updateException.Entries.Count == 1
+            && updateException.Entries[0].Entity is StoredFile;
+
     private static int GetStatusCode(Exception exception) =>
         exception switch
         {
             DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
+            _ when IsDuplicateStoredFile(exception) => StatusCodes.Status409Conflict,
             DbUpdateException => StatusCodes.Status500InternalServerError,
             InvalidCredentialsException => StatusCodes.Status401Unauthorized,
             InvalidTokenException => StatusCodes.Status401Unauthorized,
+            FilePreviewNotSupportedException => StatusCodes.Status415UnsupportedMediaType,
             ConflictException => StatusCodes.Status409Conflict,
             BadRequestException => StatusCodes.Status400BadRequest,
             NotFoundException => StatusCodes.Status404NotFound,
@@ -69,6 +78,7 @@ internal sealed class ExceptionHandlingMiddleware : IMiddleware
         exception switch
         {
             DbUpdateConcurrencyException => "Conflict",
+            _ when IsDuplicateStoredFile(exception) => "Conflict",
             DomainException applicationException => applicationException.Title,
             _ => "Server Error"
         };
@@ -77,6 +87,7 @@ internal sealed class ExceptionHandlingMiddleware : IMiddleware
         exception switch
         {
             DbUpdateConcurrencyException => "This record has changed or no longer exists. Please refresh and try again.",
+            _ when IsDuplicateStoredFile(exception) => "File confirmation conflicted. Retry with the same file ID.",
             DbUpdateException => "Record have been changed by another user. Please refresh and try again.",
             _ when statusCode == StatusCodes.Status500InternalServerError => "Something went wrong. Please try again later.",
             _ => exception.Message

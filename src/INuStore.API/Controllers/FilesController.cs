@@ -1,6 +1,8 @@
+using System.Net.Mime;
 using INuStore.API.Filters;
 using INuStore.Contract.Abstractions.Share;
 using INuStore.Contract.Service.V1.File;
+using INuStore.Domain.Enums;
 using INuStore.UseCase.Abstractions.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,10 +34,7 @@ public sealed class FilesController(IFileService fileService) : ApiController
     [AllowAnonymous]
     [HttpGet("{id}")]
     [Validate<DownloadFileRequest>]
-    [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Download(
-    [FromRoute] DownloadFileRequest request,
-    CancellationToken cancellationToken)
+    public async Task<IActionResult> Download([FromRoute] DownloadFileRequest request, CancellationToken cancellationToken)
     {
         var (fileName, readResult) = await fileService.DownloadAsync(request.Id, cancellationToken);
 
@@ -44,6 +43,47 @@ public sealed class FilesController(IFileService fileService) : ApiController
             HttpContext.Response.RegisterForDispose(readResult.Owner);
         }
 
-        return File(readResult.Content, "application/octet-stream", fileName);
+        return File(readResult.Content, MediaTypeNames.Application.Octet, fileName);
     }
+
+    //[Authorize(Roles = nameof(RoleType.Admin))]
+    [HttpPost("presigned-upload")]
+    [Validate<CreatePresignedUploadRequest>]
+    [ProducesResponseType(typeof(Result<Response.PresignedUploadResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> CreatePresignedUpload([FromBody] CreatePresignedUploadRequest request, CancellationToken cancellationToken)
+    {
+        var result = await fileService.CreatePresignedUploadAsync(request, cancellationToken);
+        return Ok(Result.Success(result));
+    }
+
+    //[Authorize(Roles = nameof(RoleType.Admin))]
+    [HttpPost("{id}/complete-upload")]
+    [Validate<DownloadFileRequest>]
+    [ProducesResponseType(typeof(Result<Response.FileUploadResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> CompleteUpload([FromRoute] DownloadFileRequest request, CancellationToken cancellationToken)
+    {
+        var result = await fileService.CompletePresignedUploadAsync(request.Id, cancellationToken);
+        return Ok(Result.Success(result));
+    }
+
+    //[Authorize(Roles = nameof(RoleType.Admin))]
+    [HttpGet("{id}/download")]
+    [Validate<DownloadFileRequest>]
+    [ProducesResponseType(typeof(Result<Response.PresignedReadResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> DownloadPresigned([FromRoute] DownloadFileRequest request, CancellationToken cancellationToken)
+    {
+        var result = await fileService.GetPresignedReadAsync(request.Id, inline: false, cancellationToken);
+        return Ok(Result.Success(result));
+    }
+
+    //[Authorize(Roles = nameof(RoleType.Admin))]
+    [HttpGet("{id}/view")]
+    [Validate<DownloadFileRequest>]
+    [ProducesResponseType(typeof(Result<Response.PresignedReadResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ViewPresigned([FromRoute] DownloadFileRequest request, CancellationToken cancellationToken)
+    {
+        var result = await fileService.GetPresignedReadAsync(request.Id, inline: true, cancellationToken);
+        return Ok(Result.Success(result));
+    }
+
 }

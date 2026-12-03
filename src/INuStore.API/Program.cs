@@ -41,6 +41,12 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    var uploadTestPage = Path.GetFullPath("../../frontend/index.html", app.Environment.ContentRootPath);
+    app.MapGet("/upload-test", () => File.Exists(uploadTestPage) 
+    ? Results.File(uploadTestPage, "text/html; charset=utf-8") 
+    : Results.NotFound())
+        .ExcludeFromDescription();
 }
 app.UseHttpsRedirection();
 

@@ -141,7 +141,9 @@ public static class ServiceCollectionExtensions
             return new AmazonS3Client(options.AccessKeyId, options.SecretAccessKey, RegionEndpoint.GetBySystemName(options.Region));
         });
 
-        services.AddTransient<IFileStorage, S3FileStorage>();
+        services.AddTransient<S3FileStorage>();
+        services.AddTransient<IFileStorage>(provider => provider.GetRequiredService<S3FileStorage>());
+        services.AddTransient<IPresignedFileStorage>(provider => provider.GetRequiredService<S3FileStorage>());
     }
 
     public static void AddRedisInfrastructure(this IServiceCollection services, IConfiguration configuration)

@@ -3,6 +3,7 @@ using System.Net.Mime;
 using System.Text;
 using Amazon.S3;
 using Amazon.S3.Model;
+using INuStore.Contract.Service.V1.File;
 using INuStore.Domain.Entities.Files;
 using INuStore.Infrastructure.DependencyInjection.Options;
 using INuStore.UseCase.Abstractions.Storage;
@@ -11,7 +12,7 @@ using Microsoft.Net.Http.Headers;
 
 namespace INuStore.Infrastructure.Storage;
 
-public sealed class S3FileStorage(IAmazonS3 client, IOptions<S3StorageOptions> options) : IFileStorage, IPresignedFileStorage
+public sealed class S3FileStorage(IAmazonS3 client, IOptions<S3StorageOptions> options) : IFileStorage, IPresignedFileStorage, IMultipartFileStorage
 {
     public FileStorageProvider Provider => FileStorageProvider.S3;
     private readonly string _bucketName = options.Value.BucketName;
@@ -70,6 +71,7 @@ public sealed class S3FileStorage(IAmazonS3 client, IOptions<S3StorageOptions> o
         }
     }
 
+    #region Presigned Uploads
     public async Task<PresignedPut> CreateUploadUrlAsync(string key, string fileName, string contentType, DateTimeOffset expiresAtUtc)
     {
         var encodedName = Convert.ToBase64String(Encoding.UTF8.GetBytes(fileName));
@@ -157,6 +159,69 @@ public sealed class S3FileStorage(IAmazonS3 client, IOptions<S3StorageOptions> o
 
         return client.GetPreSignedURLAsync(request);
     }
+    #endregion
 
+    #region
+    public async Task<string> StartAsync(string key, string contentType, CancellationToken cancellationToken)
+    {
+        var response = await client.InitiateMultipartUploadAsync(new InitiateMultipartUploadRequest
+        {
+            BucketName = _bucketName,
+            Key = key,
+            ContentType = contentType
+        }, cancellationToken);
 
+        return response.UploadId;
+    }
+
+    public async Task<string> SignPartAsync(string key, string uploadId, int partNumber, DateTimeOffset expiresAtUtc)
+    {
+        return await client.GetPreSignedURLAsync(new GetPreSignedUrlRequest
+        {
+            BucketName = _bucketName,
+            Key = key,
+            Verb = HttpVerb.PUT,
+            UploadId = uploadId,
+            PartNumber = partNumber,
+            Expires = expiresAtUtc.UtcDateTime
+        });
+    }
+
+    public async Task CompleteAsync(string key, string uploadId, long size, IReadOnlyList<UploadedPart> parts, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await client.CompleteMultipartUploadAsync(new Amazon.S3.Model.CompleteMultipartUploadRequest
+            {
+                BucketName = _bucketName,
+                Key = key,
+                UploadId = uploadId,
+                MpuObjectSize = size,
+                PartETags = parts.Select(part => new PartETag(part.PartNumber, part.ETag)).ToList()
+            }, cancellationToken);
+        }
+        catch (Exception)
+        {
+            throw new INuStore.Domain.Exceptions.MultipartUploadException("S3 could not complete the upload. Check the parts or start a new session.");
+        }
+    }
+
+    public async Task AbortAsync(string key, string uploadId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await client.AbortMultipartUploadAsync(new AbortMultipartUploadRequest
+            {
+                BucketName = _bucketName,
+                Key = key,
+                UploadId = uploadId
+            }, cancellationToken);
+        }
+        catch (AmazonS3Exception exception) when (exception.ErrorCode == "NoSuchUpload")
+        {
+            // The multipart upload no longer exists.
+        }
+    }
+
+    #endregion
 }

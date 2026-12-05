@@ -33,7 +33,8 @@ public static class ServiceCollectionExtensions
                .AddScoped<FirstLoginNotificationService>()
                .AddScoped<IEmailTemplateRenderer, EmailTemplateRenderer>()
                .AddScoped<IFileService, FileService>()
-               ;
+               .AddScoped<IMultipartUploadService, MultipartUploadService>()
+        ;
 
     public static IServiceCollection AddAppMappings(this IServiceCollection services)
     => services.AddAutoMapper(UseCase.AssemblyReference.Assembly);

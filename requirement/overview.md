@@ -134,6 +134,7 @@ Mục tiêu: Ôn tập File I/O, Stream và object storage.
 - [ ] **6.12** Chunked Upload.
 - [ ] **6.13** Phân quyền truy cập file.
 - [ ] **6.14** Xử lý file không còn được tham chiếu (orphan files).
+- [x] **6.15** Multipart upload với S3.
 
 ### Phase 07 — Excel & PDF
 

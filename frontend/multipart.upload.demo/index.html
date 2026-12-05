@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multipart Upload Demo</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; }
+    label, input, button, progress { display: block; margin-top: .75rem; }
+    input[type="password"], progress { width: 100%; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Multipart Upload Demo</h1>
+  <form id="upload-form">
+    <label for="token">Access token</label>
+    <input id="token" type="password" autocomplete="off" required>
+    <label for="file">Chọn file. File trên 5 MiB sẽ được chia thành nhiều phần.</label>
+    <input id="file" type="file" required>
+    <button id="upload" type="submit">Tải lên</button>
+  </form>
+  <progress id="progress" aria-label="Tiến độ tải lên" value="0" max="1"></progress>
+  <p id="status" role="status"></p>
+  <pre id="result"></pre>
+
+  <script>
+    const form = document.querySelector("#upload-form");
+    const tokenInput = document.querySelector("#token");
+    const fileInput = document.querySelector("#file");
+    const uploadButton = document.querySelector("#upload");
+    const progress = document.querySelector("#progress");
+    const status = document.querySelector("#status");
+    const result = document.querySelector("#result");
+    const endpoint = "/api/v1/Files/multipart-uploads";
+
+    async function callApi(path, token, method, body) {
+      const headers = { Authorization: "Bearer " + token };
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+
+      const response = await fetch(endpoint + path, {
+        method,
+        headers,
+        body: JSON.stringify(body)
+      });
+
+      if (response.status === 204) return;
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data?.value == null) {
+        throw new Error(data?.detail || data?.title || ("API trả về HTTP " + response.status));
+      }
+      return data.value;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const token = tokenInput.value.trim().replace(/^Bearer\s+/i, "");
+      const file = fileInput.files[0];
+      progress.value = 0;
+      result.textContent = "";
+
+      if (!token || !file || file.size === 0 || file.size > 640 * 1024 * 1024) {
+        status.textContent = "Nhập access token và chọn file có dung lượng từ 1 byte đến 640 MiB.";
+        return;
+      }
+
+      uploadButton.disabled = true;
+      let sessionPath;
+      let completing = false;
+
+      try {
+        // 1. Tạo phiên tải lên và lấy kích thước mỗi phần.
+        status.textContent = "Đang tạo phiên tải lên…";
+        const session = await callApi("", token, "POST", {
+          file: { fileName: file.name, contentType: file.type || "application/octet-stream" },
+          size: file.size
+        });
+        sessionPath = "/" + session.id;
+        progress.max = session.partCount;
+        const parts = [];
+
+        // 2. Xin URL cho từng phần, tải trực tiếp lên S3 rồi lưu ETag.
+        for (let partNumber = 1; partNumber <= session.partCount; partNumber++) {
+          status.textContent = "Đang tải phần " + partNumber + "/" + session.partCount + "…";
+          const start = (partNumber - 1) * session.partSize;
+          const chunk = file.slice(start, start + session.partSize);
+          const { url } = await callApi(sessionPath + "/parts", token, "POST", { partNumber });
+          const response = await fetch(url, { method: "PUT", body: chunk });
+          if (!response.ok) throw new Error("S3 trả về HTTP " + response.status);
+
+          const eTag = response.headers.get("ETag");
+          if (!eTag) throw new Error("Không đọc được ETag. Kiểm tra ExposeHeaders trong CORS của S3.");
+          parts.push({ partNumber, eTag });
+          progress.value = partNumber;
+        }
+
+        // 3. Gửi danh sách ETag để API yêu cầu S3 ghép file.
+        status.textContent = "Đang ghép file…";
+        completing = true;
+        const uploadedFile = await callApi(sessionPath + "/complete", token, "POST", { parts });
+        status.textContent = "Tải lên thành công.";
+        result.textContent = JSON.stringify(uploadedFile, null, 2);
+      } catch (error) {
+        status.textContent = "Tải lên thất bại. " + error.message;
+        if (sessionPath && !completing) {
+          try {
+            await callApi(sessionPath, token, "DELETE");
+          } catch {
+            status.textContent += " Không hủy được phiên tải lên.";
+          }
+        }
+      } finally {
+        uploadButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

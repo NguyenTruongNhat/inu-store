@@ -128,7 +128,9 @@ public static class ServiceCollectionExtensions
 
                     var rootPath = Path.GetFullPath(relativePath, environment.ContentRootPath);
                     return new LocalFileStorage(rootPath);
-                });
+                })
+                .AddTransient<IMultipartFileStorage>(provider => provider.GetRequiredService<S3FileStorage>());
+        ;
 
         // Add S3 file storage configuration
         var s3Section = configuration.GetSection(S3StorageOptions.SectionName);

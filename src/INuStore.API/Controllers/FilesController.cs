@@ -2,7 +2,6 @@ using System.Net.Mime;
 using INuStore.API.Filters;
 using INuStore.Contract.Abstractions.Share;
 using INuStore.Contract.Service.V1.File;
-using INuStore.Domain.Enums;
 using INuStore.UseCase.Abstractions.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace INuStore.API.Controllers;
 
 [ApiVersion("1")]
-public sealed class FilesController(IFileService fileService) : ApiController
+public sealed class FilesController(IFileService fileService, IMultipartUploadService multipartUploadService) : ApiController
 {
     [HttpPost("buffered")]
     [Consumes("multipart/form-data")] // this request only allows content-type multipart/form-data
@@ -46,6 +45,8 @@ public sealed class FilesController(IFileService fileService) : ApiController
         return File(readResult.Content, MediaTypeNames.Application.Octet, fileName);
     }
 
+
+    #region Presigned Uploads
     //[Authorize(Roles = nameof(RoleType.Admin))]
     [HttpPost("presigned-upload")]
     [Validate<CreatePresignedUploadRequest>]
@@ -85,5 +86,55 @@ public sealed class FilesController(IFileService fileService) : ApiController
         var result = await fileService.GetPresignedReadAsync(request.Id, inline: true, cancellationToken);
         return Ok(Result.Success(result));
     }
+    #endregion
+
+
+    #region  Multipart Uploads
+
+    [Authorize]
+    [HttpPost("multipart-uploads")]
+    [Validate<StartMultipartUploadRequest>]
+    [ProducesResponseType(typeof(Result<StartMultipartUploadResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> StartMultipartUpload([FromBody] StartMultipartUploadRequest request,
+    CancellationToken token)
+    {
+        var result = await multipartUploadService.StartAsync(request, token);
+        return Ok(Result.Success(result));
+    }
+
+    [Authorize]
+    [HttpPost("multipart-uploads/{id}/parts")]
+    [Validate<MultipartUploadSessionRequest>]
+    [Validate<SignMultipartPartRequest>]
+    [ProducesResponseType(typeof(Result<SignMultipartPartResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SignMultipartPart([FromRoute] MultipartUploadSessionRequest session,
+        [FromBody] SignMultipartPartRequest request, CancellationToken token)
+    {
+        var result = await multipartUploadService.SignPartAsync(session.Id, request.PartNumber, token);
+        return Ok(Result.Success(result));
+    }
+
+    [Authorize]
+    [HttpPost("multipart-uploads/{id}/complete")]
+    [Validate<MultipartUploadSessionRequest>]
+    [Validate<CompleteMultipartUploadRequest>]
+    [ProducesResponseType(typeof(Result<Response.FileUploadResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> CompleteMultipartUpload([FromRoute] MultipartUploadSessionRequest session,
+        [FromBody] CompleteMultipartUploadRequest request, CancellationToken token)
+    {
+        var result = await multipartUploadService.CompleteAsync(session.Id, request, token);
+        return Ok(Result.Success(result));
+    }
+
+    [Authorize]
+    [HttpDelete("multipart-uploads/{id}")]
+    [Validate<MultipartUploadSessionRequest>]
+    public async Task<IActionResult> AbortMultipartUpload([FromRoute] MultipartUploadSessionRequest session,
+        CancellationToken token)
+    {
+        await multipartUploadService.AbortAsync(session.Id, token);
+        return NoContent();
+    }
+    #endregion
 
 }

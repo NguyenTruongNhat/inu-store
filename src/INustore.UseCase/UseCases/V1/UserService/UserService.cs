@@ -6,6 +6,7 @@ using INuStore.Domain.Exceptions;
 using INuStore.UseCase.Abstractions.Security;
 using INuStore.UseCase.Abstractions.Services;
 using INuStore.UseCase.Abstractions.UnitOfWork;
+using Microsoft.EntityFrameworkCore;
 using PermissionResponse = INuStore.Contract.Service.V1.Permission.Response.PermissionResponse;
 
 namespace INuStore.UseCase.UseCases.V1.UserService;
@@ -23,11 +24,41 @@ public class UserService : IUserService
         _passwordHasher = passwordHasher;
     }
 
-    public async Task<Result<Response.GetAllUsersResponse>> GetAllUsers(Query.GetAllUsers request, CancellationToken cancellationToken = default)
+    public async Task<Result<PagedResult<Response.UserResponse>>> GetAllUsers(Query.GetAllUsers request, CancellationToken cancellationToken = default)
     {
         var users = _unitOfWork.UserRepository.FindAll();
-        var userResponses = _mapper.Map<List<Response.UserResponse>>(users);
-        return Result.Success(new Response.GetAllUsersResponse(userResponses));
+        var totalCount = await users.CountAsync(cancellationToken);
+
+        var usersOnPage = users.OrderBy(user => user.Id)
+                               .Skip((request.PageIndex - 1) * request.PageSize)
+                               .Take(request.PageSize);
+
+        var items = await _mapper.ProjectTo<Response.UserResponse>(usersOnPage).ToListAsync(cancellationToken);
+        return Result.Success(PagedResult<Response.UserResponse>.Create(items, request.PageIndex, request.PageSize, totalCount));
+    }
+
+    public async Task<Result<Response.GetUsersLazyResponse>> GetUsersLazy(Query.GetUsersLazy request, CancellationToken cancellationToken = default)
+    {
+        var users = _unitOfWork.UserRepository.FindAll();
+
+        if (request.AfterId is int afterId)
+        {
+            users = users.Where(user => user.Id > afterId);
+        }
+
+        var nextUsers = users.OrderBy(user => user.Id).Take(request.PageSize + 1);
+        var items = await _mapper.ProjectTo<Response.UserResponse>(nextUsers).ToListAsync(cancellationToken);
+
+        var hasMore = items.Count > request.PageSize;
+        int? nextCursor = null;
+
+        if (hasMore)
+        {
+            items.RemoveAt(request.PageSize);
+            nextCursor = items[^1].UserId;  // [^1] gets the last element in the list
+        }
+
+        return Result.Success(new Response.GetUsersLazyResponse(items, hasMore, nextCursor));
     }
 
     public async Task<Result<Response.GetUserByIdResponse>> GetUserById(Query.GetUserById request, CancellationToken cancellationToken = default)

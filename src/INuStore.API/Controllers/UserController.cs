@@ -28,12 +28,22 @@ public class UserController : ApiController
         return Ok(response);
     }
 
-    [HasPermission("User::GetAllUsers")]
+    [HasPermission(Permissions.User.GetAllUsers)]
     [HttpGet("GetAllUsers")]
+    [Validate<Query.GetAllUsers>]
     public async Task<IActionResult> GetAllUsers([FromQuery] Query.GetAllUsers request, CancellationToken cancellationToken = default)
     {
-        var response = await _userService.GetAllUsers(request, cancellationToken);
-        return Ok(response);
+        var result = await _userService.GetAllUsers(request, cancellationToken);
+        return Ok(result);
+    }
+
+    [HasPermission(Permissions.User.GetAllUsers)]
+    [HttpGet("GetUsersLazy")]
+    [Validate<Query.GetUsersLazy>]
+    public async Task<IActionResult> GetUsersLazy([FromQuery] Query.GetUsersLazy request, CancellationToken cancellationToken = default)
+    {
+        var result = await _userService.GetUsersLazy(request, cancellationToken);
+        return Ok(result);
     }
 
     [HasPermission(Permissions.User.CreateUser)]

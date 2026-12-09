@@ -1,0 +1,18 @@
+@baseUrl = https://localhost:7005
+@afterId = 42
+
+### List users, page 2
+GET {{baseUrl}}/api/v1/User/GetAllUsers?pageIndex=2&pageSize=10
+Authorization: Bearer {{accessToken}}
+
+### Load the first batch
+GET {{baseUrl}}/api/v1/User/GetUsersLazy?pageSize=10
+Authorization: Bearer {{accessToken}}
+
+### Set afterId above to value.nextCursor from the previous response
+GET {{baseUrl}}/api/v1/User/GetUsersLazy?pageSize=10&afterId={{afterId}}
+Authorization: Bearer {{accessToken}}
+
+### Invalid page size (HTTP 400)
+GET {{baseUrl}}/api/v1/User/GetAllUsers?pageSize=101
+Authorization: Bearer {{accessToken}}

@@ -6,7 +6,9 @@ namespace INuStore.UseCase.Abstractions.Services;
 public interface IUserService
 {
     Task<Result<Response.GetUserByIdResponse>> GetUserById(Query.GetUserById request, CancellationToken cancellationToken = default);
-    Task<Result<Response.GetAllUsersResponse>> GetAllUsers(Query.GetAllUsers request, CancellationToken cancellationToken = default);
+    Task<Result<PagedResult<Response.UserResponse>>> GetAllUsers(Query.GetAllUsers request, CancellationToken cancellationToken = default);
+
+    Task<Result<Response.GetUsersLazyResponse>> GetUsersLazy(Query.GetUsersLazy request, CancellationToken cancellationToken = default);
     Task<Result> CreateUser(Command.CreateUser request, CancellationToken cancellationToken = default);
     Task<Result> UpdateUser(Command.UpdateUser request, CancellationToken cancellationToken = default);
     Task<Result> DeleteUser(Command.DeleteUser request, CancellationToken cancellationToken = default);

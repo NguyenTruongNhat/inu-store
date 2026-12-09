@@ -29,6 +29,12 @@ Mở địa chỉ Vite in ra terminal, mặc định là `http://localhost:5173`
 | `/api-lab` | API Lab |
 | `/trang-khong-ton-tai` | Ví dụ trang 404 |
 
+## Tailwind CSS
+
+Vite biên dịch Tailwind CSS v4 và phát hiện utility class trong `src/` và `index.html`. Trong JSX, dùng `className`, ví dụ `<div className="flex items-center gap-2">`.
+
+Dự án giữ CSS nền trong `src/index.css` và tắt Preflight để giữ kiểu mặc định của giao diện hiện tại. Nếu cùng một thuộc tính được khai báo trong utility và CSS hiện tại bên ngoài các layer, CSS hiện tại được ưu tiên.
+
 ## Format code
 
 Trong VS Code, chọn **File → Open Folder…** và mở trực tiếp thư mục `frontend/INuStore.Web` để nạp cấu hình của nhóm. Cài extension **Prettier - Code formatter** (`esbenp.prettier-vscode`) theo đề xuất của workspace. Sau khi chạy `npm ci`, extension dùng Prettier 3.7.4 từ dự án. **Alt+Shift+F** và thao tác lưu file áp dụng cùng cấu hình cho JS, JSX, CSS và HTML.

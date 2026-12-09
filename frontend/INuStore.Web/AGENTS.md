@@ -31,7 +31,7 @@ npm run format:check
 | Ngôn ngữ và giao diện | JavaScript, JSX, React |
 | Build và package manager | Vite, npm |
 | Điều hướng | React Router Declarative Mode theo Plan 00 |
-| Styling | CSS thuần, ưu tiên phần tử HTML gốc |
+| Styling | CSS thuần và utility Tailwind CSS v4, ưu tiên phần tử HTML gốc |
 | State | React state |
 | API | `fetch` qua lớp gọi API chung theo Plan 02. Dùng client sinh từ OpenAPI sau khi công cụ được duyệt. |
 | Form | HTML constraint validation và validation từ backend |

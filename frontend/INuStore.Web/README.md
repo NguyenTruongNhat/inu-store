@@ -1,19 +1,51 @@
-# React + Vite
+# INuStore Web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Bản xem trước bằng React và Vite chạy với dữ liệu minh họa trong trình duyệt. Phiên đăng nhập và dữ liệu chỉnh sửa của console được đặt lại khi tải lại trang.
 
-Currently, two official plugins are available:
+## Chạy frontend
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Chạy từ `frontend/INuStore.Web`.
 
-## React Compiler
+```powershell
+npm ci
+npm run dev
+```
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+Mở địa chỉ Vite in ra terminal, mặc định là `http://localhost:5173`.
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+Đăng nhập bằng `demo.admin` hoặc `demo.manager` với một mật khẩu mẫu bất kỳ. Dùng mục **Kịch bản** để thử trạng thái tải, dữ liệu rỗng, thiếu quyền hoặc lỗi. Chọn **Lỗi lưu một lần** trước khi mở biểu mẫu để thử lỗi và gửi lại ngay trên form.
 
-## Expanding the ESLint configuration
+| URL | Màn hình |
+| --- | --- |
+| `/` | Tổng quan |
+| `/login` | Đăng nhập |
+| `/register` | Đăng ký |
+| `/users` | Người dùng |
+| `/users/101` | Chi tiết người dùng mẫu |
+| `/roles` | Vai trò |
+| `/permissions` | Quyền |
+| `/parameters` | Tham số |
+| `/files` | Tệp |
+| `/api-lab` | API Lab |
+| `/trang-khong-ton-tai` | Ví dụ trang 404 |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Format code
+
+Trong VS Code, chọn **File → Open Folder…** và mở trực tiếp thư mục `frontend/INuStore.Web` để nạp cấu hình của nhóm. Cài extension **Prettier - Code formatter** (`esbenp.prettier-vscode`) theo đề xuất của workspace. Sau khi chạy `npm ci`, extension dùng Prettier 3.7.4 từ dự án. **Alt+Shift+F** và thao tác lưu file áp dụng cùng cấu hình cho JS, JSX, CSS và HTML.
+
+```powershell
+npm run format:check
+npm run format
+npm exec -- prettier --write src/layout/ConsoleSidebar.jsx
+```
+
+`format:check` chỉ kiểm tra. `format` chuẩn hóa toàn bộ file frontend thuộc phạm vi. Trong giai đoạn chuyển tiếp, lệnh kiểm tra toàn bộ có thể báo các file cũ. Khi chỉ sửa một file, có thể lưu trong VS Code hoặc chạy Prettier với đường dẫn của file đó như ví dụ trên.
+
+## Kiểm tra
+
+```powershell
+npm run lint
+npm run build
+```
+
+Mở trực tiếp một URL console và kiểm tra việc quay lại đúng trang sau khi đăng nhập. Dùng Tab để đi tới panel Request / Response, dùng Enter hoặc Space để mở, rồi Tab vào vùng JSON để cuộn. Các thao tác mô phỏng chạy trong trình duyệt. Hai liên kết demo ở trang Tệp mở backend Development tại `https://localhost:7005`.

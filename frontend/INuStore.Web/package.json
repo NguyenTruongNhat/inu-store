@@ -7,11 +7,14 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "format": "prettier --write \"**/*.{js,jsx,css,html}\"",
+    "format:check": "prettier --check \"**/*.{js,jsx,css,html}\"",
     "preview": "vite preview"
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.7"
   },
   "devDependencies": {
     "@babel/core": "^7.29.13",
@@ -25,6 +28,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
+    "prettier": "3.7.4",
     "vite": "^8.4.0"
   }
 }

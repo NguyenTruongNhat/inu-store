@@ -1,4 +1,4 @@
-# Phase 01 — Đăng ký, đăng nhập và phiên trong console
+# Phase 02 — Đăng ký, đăng nhập và phiên trong console
 
 ## Kết quả muốn thấy
 
@@ -11,7 +11,7 @@ Người dùng mở console, được chuyển đến trang đăng nhập, đăn
 | `/login` | Form tên đăng nhập và mật khẩu, nút Đăng nhập, liên kết Đăng ký. Từ trang đăng ký thành công, điền sẵn tên đăng nhập. |
 | `/register` | Form tên đăng nhập, email và mật khẩu. Hiện quy tắc mật khẩu bên dưới trường. Đăng ký thành công thì quay lại `/login` kèm thông báo. |
 | Route thuộc console | Khi chưa có phiên, chuyển đến `/login` và giữ đường dẫn nội bộ đã yêu cầu. Sau khi đăng nhập, quay lại đường dẫn đó hoặc mở `/` nếu vào từ trang login. |
-| `/` sau đăng nhập | Dùng khung Phase 00, hiển thị tên đăng nhập, các lối vào demo và panel Request / Response. |
+| `/` sau đăng nhập | Dùng khung đã dựng ở Phase 01, hiển thị tên đăng nhập, các lối vào demo và panel Request / Response. |
 | Đăng xuất | Xóa phiên trong bộ nhớ và dữ liệu request của phiên, rồi chuyển về `/login`. Tải lại trang cũng kết thúc phiên cục bộ. |
 
 Khi đã đăng nhập, truy cập `/login` hoặc `/register` sẽ về tổng quan. Hai form dùng cùng kiểu trình bày một cột, nhãn hiển thị, autocomplete phù hợp, focus rõ và vùng thông báo cho trình đọc màn hình.
@@ -28,7 +28,7 @@ Khi đã đăng nhập, truy cập `/login` hoặc `/register` sẽ về tổng 
 - Giữ access token, tên đăng nhập và trạng thái phiên trong React state. Chuyển access token vào lớp gọi API khi request cần Bearer. Thông tin phân quyền của từng tính năng sẽ được gắn vào UI ở phase của tính năng đó.
 - Panel ghi method, route, status, thời gian và dữ liệu phản hồi đã lọc. Che mật khẩu trong payload và access token, refresh token trong phản hồi trước khi đưa vào panel. Giữ metadata đã lọc từ lần đăng nhập qua lần chuyển trang để người xem có thể mở panel ngay tại tổng quan.
 
-## Stack Phase 01
+## Stack Phase 02
 
 | Phần | Công nghệ |
 | --- | --- |

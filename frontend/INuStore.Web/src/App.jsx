@@ -1,122 +1,80 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router";
+import ConsoleLayout from "./layout/ConsoleLayout.jsx";
+import LoginPage from "./features/auth/LoginPage.jsx";
+import RegisterPage from "./features/auth/RegisterPage.jsx";
+import OverviewPage from "./features/overview/OverviewPage.jsx";
+import UsersPage from "./features/users/UsersPage.jsx";
+import UserDetailPage from "./features/users/UserDetailPage.jsx";
+import RolePage from "./features/roles/RolePage.jsx";
+import PermissionPage from "./features/permissions/PermissionPage.jsx";
+import ParameterPage from "./features/parameters/ParameterPage.jsx";
+import FilesPage from "./features/files/FilesPage.jsx";
+import { PageHeading } from "./components/PreviewUI.jsx";
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function ConsoleEntry({ account, onLogout }) {
+  const location = useLocation();
+  if (!account)
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{
+          returnTo: location.pathname + location.search + location.hash,
+        }}
+      />
+    );
+  return <ConsoleLayout account={account} onLogout={onLogout} />;
 }
 
-export default App
+export default function App() {
+  const [account, setAccount] = useState(null);
+  const [registered, setRegistered] = useState([]);
+
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage onLogin={setAccount} />} />
+      <Route
+        path="/register"
+        element={
+          <RegisterPage
+            registered={registered}
+            onRegister={(name) => setRegistered([...registered, name])}
+          />
+        }
+      />
+      <Route
+        element={
+          <ConsoleEntry account={account} onLogout={() => setAccount(null)} />
+        }
+      >
+        <Route index element={<OverviewPage />} />
+        <Route path="/users" element={<UsersPage />} />
+        <Route path="/users/:userId" element={<UserDetailPage />} />
+        <Route path="/roles" element={<RolePage />} />
+        <Route path="/permissions" element={<PermissionPage />} />
+        <Route path="/parameters" element={<ParameterPage />} />
+        <Route path="/files" element={<FilesPage />} />
+        <Route
+          path="/api-lab"
+          element={
+            <PageHeading
+              title="API Lab"
+              description="View a sample response in the Request / Response panel."
+            />
+          }
+        />
+      </Route>
+      <Route
+        path="*"
+        element={
+          <main className="standalone">
+            <h1>404 · Page not found</h1>
+            <p>This page does not exist in INuStore.</p>
+            <Link to="/">Back to overview</Link>
+          </main>
+        }
+      />
+    </Routes>
+  );
+}

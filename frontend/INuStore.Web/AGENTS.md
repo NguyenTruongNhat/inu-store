@@ -16,9 +16,10 @@ npm ci
 npm run dev
 npm run build
 npm run lint
+npm run format:check
 ```
 
-- **TODO: Format** — Điền lệnh sau khi công cụ format được duyệt và khai báo.
+- Format file đang sửa bằng Prettier khi lưu hoặc chỉ định đường dẫn file qua npm. Chỉ chạy `npm run format` khi đã có yêu cầu chuẩn hóa toàn bộ frontend.
 - **TODO: Test** — Điền lệnh sau khi test runner được duyệt và khai báo.
 - **TODO: Typecheck** — Chốt có cần kiểm tra kiểu cho JavaScript hay không. Repo hiện dùng JSX và chưa có lệnh typecheck.
 - **TODO: Sinh API client** — Điền công cụ, nguồn OpenAPI, thư mục đầu ra và lệnh chạy sau khi được duyệt.
@@ -32,12 +33,12 @@ npm run lint
 | Điều hướng | React Router Declarative Mode theo Plan 00 |
 | Styling | CSS thuần, ưu tiên phần tử HTML gốc |
 | State | React state |
-| API | `fetch` qua lớp gọi API chung theo Plan 01. Dùng client sinh từ OpenAPI sau khi công cụ được duyệt. |
+| API | `fetch` qua lớp gọi API chung theo Plan 02. Dùng client sinh từ OpenAPI sau khi công cụ được duyệt. |
 | Form | HTML constraint validation và validation từ backend |
 | Lint | ESLint hiện có |
 
 - **KHÔNG thêm, thay hoặc tự nâng cấp thư viện khi chưa hỏi chủ dự án.** Kiểm tra `package.json` trước khi dùng hoặc cài React Router.
-- Đọc Plan 00 và Plan 01 để biết thiết kế đã chốt. Dùng `package.json` và mã nguồn để xác nhận phần đã triển khai.
+- Đọc Plan 00–02 để biết thiết kế đã chốt. Dùng `package.json` và mã nguồn để xác nhận phần đã triển khai.
 
 ## 4. Cấu trúc thư mục
 
@@ -70,9 +71,9 @@ plaining/            # Kế hoạch theo phase, giữ nguyên tên thư mục
 
 ## 6. Quy tắc gọi API
 
-- Gọi API qua client đã sinh khi client có mặt. Trong Phase 01, dùng `fetch` qua lớp API chung theo plan. Xử lý HTTP và `Result` envelope ở lớp này.
+- Gọi API qua client đã sinh khi client có mặt. Trong Phase 02, dùng `fetch` qua lớp API chung theo plan. Xử lý HTTP và `Result` envelope ở lớp này.
 - Lấy contract từ OpenAPI và DTO backend khi cần đối chiếu. Dùng contract sinh tự động khi có generator.
-- Tập trung quản lý phiên và gắn `Authorization: Bearer` tại một chỗ. Giữ access token trong React state theo Phase 01. Đăng xuất và tải lại trang kết thúc phiên cục bộ.
+- Tập trung quản lý phiên và gắn `Authorization: Bearer` tại một chỗ. Giữ access token trong React state theo Phase 02. Đăng xuất và tải lại trang kết thúc phiên cục bộ.
 - Bổ sung refresh và revoke trong lớp quản lý phiên khi luồng đó được duyệt. Xử lý `401` là lỗi xác thực hoặc phiên và `403` là thiếu quyền.
 - Gọi URL tương đối `/api/...` từ UI. Đọc địa chỉ backend từ biến môi trường trong cấu hình proxy Vite. Ghi tên biến trong README khi triển khai.
 - Che mật khẩu, access token và refresh token trước khi lưu hoặc hiển thị request/response trong panel.
@@ -80,7 +81,7 @@ plaining/            # Kế hoạch theo phase, giữ nguyên tên thư mục
 ## 7. UI và form
 
 - Tìm component hiện có trước khi tạo mới. Ưu tiên HTML gốc, nhãn trường hiển thị và focus rõ khi dùng bàn phím.
-- Áp dụng ràng buộc đầu vào theo DTO và validator backend. Dùng HTML constraint validation trong Phase 01 và đưa lỗi API về trường tương ứng khi xác định được.
+- Áp dụng ràng buộc đầu vào theo DTO và validator backend. Dùng HTML constraint validation trong Phase 02 và đưa lỗi API về trường tương ứng khi xác định được.
 - Khai báo schema cho từng form sau khi chủ dự án duyệt công cụ schema validation. Giữ quy tắc kiểm tra ở một chỗ cho mỗi form.
 - Khóa gửi lặp khi request đang chạy. Giữ dữ liệu có thể sửa lại khi form báo lỗi.
 
@@ -121,4 +122,4 @@ plaining/            # Kế hoạch theo phase, giữ nguyên tên thư mục
 
 - **TODO:** Chọn generator OpenAPI, nguồn spec, thư mục đầu ra và lệnh sinh client.
 - **TODO:** Chọn cách schema validation phù hợp với JavaScript và form hiện tại.
-- **TODO:** Chốt công cụ và lệnh format, test, typecheck nếu cần bổ sung.
+- **TODO:** Chốt công cụ và lệnh test, typecheck nếu cần bổ sung.

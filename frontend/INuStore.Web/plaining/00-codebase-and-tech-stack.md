@@ -2,16 +2,16 @@
 
 ## Kết quả muốn thấy
 
-Thay màn hình mẫu Vite bằng khung console chạy độc lập trên desktop. Khi mở `/`, người xem thấy bố cục sau đăng nhập và hiểu sẽ demo backend ở đâu. Phase 00 dùng dữ liệu minh họa có nhãn. Phase 01 gắn phiên đăng nhập thật vào khung này.
+Thay màn hình mẫu Vite bằng khung console chạy độc lập trên desktop. Khi mở `/`, người xem thấy bố cục sau đăng nhập và hiểu sẽ demo backend ở đâu. Phase 00 mô tả thiết kế. Phase 01 dựng giao diện với dữ liệu minh họa có nhãn. Phase 02 gắn phiên đăng nhập thật vào khung này.
 
 ## Bố cục
 
 | Vùng | Nội dung Phase 00 | Hành vi dự kiến |
 | --- | --- | --- |
-| Thanh trên | Tên INuStore và khu vực tài khoản | Hiện trạng thái xem trước. Phase 01 thay bằng tên đăng nhập và thao tác đăng xuất. |
+| Thanh trên | Tên INuStore và khu vực tài khoản | Hiện trạng thái xem trước. Phase 02 thay bằng tên đăng nhập và thao tác đăng xuất. |
 | Sidebar | Tổng quan, Người dùng, Vai trò, Quyền, Tham số, Tệp, API Lab | Hiện rõ mục đang chọn. Các mục thuộc phase sau dẫn đến trang giới thiệu ngắn về tính năng và API dự kiến. |
 | Tổng quan | Các lối vào luồng demo phân trang người dùng, phân quyền và tải tệp | Mỗi lối vào mô tả thao tác người xem có thể thử khi phase tương ứng hoàn thành. |
-| Request / Response | Panel thu gọn ở cuối vùng nội dung | Có một ví dụ ghi rõ là minh họa. Khi mở panel, hiển thị HTTP method, route, status, thời gian và JSON đã định dạng. Phase 01 dùng khung này để hiển thị kết quả xác thực đã che dữ liệu nhạy cảm. |
+| Request / Response | Panel thu gọn ở cuối vùng nội dung | Có một ví dụ ghi rõ là minh họa. Khi mở panel, hiển thị HTTP method, route, status, thời gian và JSON đã định dạng. Phase 02 dùng khung này để hiển thị kết quả xác thực đã che dữ liệu nhạy cảm. |
 
 Dùng sidebar gọn, nền sáng, vùng nội dung trắng và màu xanh cho thao tác chính. Ưu tiên khả năng đọc bảng và JSON trên desktop. Các nút có nhãn rõ và trạng thái focus. Panel thu gọn được bằng bàn phím và JSON dài cuộn trong vùng riêng.
 
@@ -41,12 +41,13 @@ src/
 
 | Phase | Màn hình và API trọng tâm |
 | --- | --- |
-| 01 — Auth | Đăng ký, đăng nhập, bảo vệ route và hiển thị phiên trong console. |
-| 02 — User | Danh sách theo trang với `GetAllUsers`, tải thêm với `GetUsersLazy` và thao tác vai trò trên từng user. |
-| 03 — Role | Quản lý vai trò và gán hoặc gỡ quyền của vai trò. `GetAllRoles` yêu cầu Admin, còn `GetRoleById` yêu cầu Manager. |
-| 04 — Permission | Quản lý danh mục quyền qua `PermissionController` bằng tài khoản Admin. |
-| 05 — Application Parameter | Tra cứu theo key, tạo và cập nhật qua `ApplicationParameterController` bằng tài khoản Admin. |
-| 06 — Files | Upload buffered, tải theo ID và sử dụng các demo presigned URL và multipart có sẵn. |
+| 01 — Web UI | Giao diện xem trước cho console, đăng nhập và đăng ký. |
+| [02 — Auth](02-ui-login-and-register.md) | Đăng ký, đăng nhập, bảo vệ route và hiển thị phiên trong console. |
+| [03 — User](03-ui-user.md) | Danh sách theo trang với `GetAllUsers`, tải thêm với `GetUsersLazy` và thao tác vai trò trên từng user. |
+| [04 — Role](04-ui-role.md) | Quản lý vai trò và gán hoặc gỡ quyền của vai trò. `GetAllRoles` yêu cầu Admin, còn `GetRoleById` yêu cầu Manager. |
+| [05 — Permission](05-ui-permission.md) | Quản lý danh mục quyền qua `PermissionController` bằng tài khoản Admin. |
+| [06 — Application Parameter](06-ui-application-parameter.md) | Tra cứu theo key, tạo và cập nhật qua `ApplicationParameterController` bằng tài khoản Admin. |
+| [07 — Files](07-ui-files.md) | Upload buffered, tải theo ID và sử dụng các demo presigned URL và multipart có sẵn. |
 
 ## Nghiệm thu
 

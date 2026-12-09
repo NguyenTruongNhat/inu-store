@@ -1,3 +1,5 @@
+import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Link } from "react-router";
 
 const demos = [
@@ -40,17 +42,14 @@ export default function OverviewPage() {
         <h1>Overview</h1>
         <p>Manage users, permissions, and file uploads with demo data.</p>
         <Link className="button-link" to="/users">
-          View users <span aria-hidden="true">&nbsp;→</span>
+          View users <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
         </Link>
       </header>
       <nav className="demo-grid" aria-label="Features">
         {demos.map(({ to, title, text }) => (
           <Link className="demo-card" key={to} to={to}>
             <h2>
-              {title}{" "}
-              <span className="card-arrow" aria-hidden="true">
-                →
-              </span>
+              {title} <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
             </h2>
             <p>{text}</p>
           </Link>

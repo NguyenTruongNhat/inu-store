@@ -1,3 +1,5 @@
+import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useState } from "react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router";
 import {
@@ -42,7 +44,7 @@ function UserDetail({ user, context }) {
   const [error, setError] = useState("");
   const back = (
     <Link className="back-link" to={location.state?.listUrl ?? "/users"}>
-      ← User list
+      <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" /> User list
     </Link>
   );
 

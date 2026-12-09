@@ -420,6 +420,7 @@ code {
   width: fit-content;
 }
 .back-link {
+  gap: 0.4rem;
   margin-bottom: 0.45rem;
 }
 .surface,
@@ -932,6 +933,7 @@ progress {
   max-width: 42rem;
 }
 .overview-banner .button-link {
+  gap: 0.4rem;
   color: var(--blue-hover);
   margin-top: 0.35rem;
 }
@@ -957,10 +959,6 @@ progress {
 .demo-card p {
   font-size: 0.9rem;
 }
-.card-arrow {
-  font-size: 1.1rem;
-}
-
 @media (min-width: 851px) and (min-height: 540px) {
   .sidebar-nav {
     position: sticky;

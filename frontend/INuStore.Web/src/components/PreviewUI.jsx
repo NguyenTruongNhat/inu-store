@@ -1,3 +1,5 @@
+import { faXmark } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { cloneElement, useEffect, useId, useRef } from "react";
 
 export function PageHeading({ title, description, action, children }) {
@@ -113,7 +115,7 @@ export function Dialog({
             onClick={onClose}
             disabled={pending}
           >
-            ×
+            <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
           </button>
         )}
       </header>

@@ -46,6 +46,7 @@
     <File Path="technical-docs/13.2.presign-url-s3.MD" />
     <File Path="technical-docs/13.3.presign-url-with-database.MD" />
     <File Path="technical-docs/13.aspnet-core-file-uploads.MD" />
+    <File Path="technical-docs/15.stream.MD" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/INuStore.API/INuStore.API.csproj" />

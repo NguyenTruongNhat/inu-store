@@ -96,7 +96,14 @@ export default function AppRoutes() {
               </RequireAdmin>
             }
           />
-          <Route path="/permissions" element={<PermissionPage />} />
+          <Route
+            path="/permissions"
+            element={
+              <RequireAdmin>
+                <PermissionPage />
+              </RequireAdmin>
+            }
+          />
           <Route path="/parameters" element={<ParameterPage />} />
           <Route path="/files" element={<FilesPage />} />
         </Route>

@@ -1,205 +1,222 @@
-import { useDemoStore } from "@/layout/demoStore.js";
-import { useAuthStore } from "@/features/auth/sessionStore.js";
+import { useRef, useState } from "react";
+import { useOutletContext } from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  PageHeading,
-  AccessDenied,
-  EmptyState,
-} from "@/components/ConsolePage.jsx";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
+import { PageHeading, EmptyState } from "@/components/ConsolePage.jsx";
+import { CatalogTable, CatalogDetails } from "@/components/CatalogUI.jsx";
 import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
 import FormField from "@/components/FormField.jsx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { useRef, useState } from "react";
-import { useOutletContext } from "react-router";
+import { Card, CardContent } from "@/components/ui/card";
+import PermissionEditor from "./PermissionEditor.jsx";
 import {
-  CatalogDetails,
-  CatalogEditor,
-  CatalogTable,
-} from "@/components/CatalogUI.jsx";
-
-const closedPanel = { mode: null, entry: null };
+  getPermissions,
+  getPermissionById,
+  createPermission,
+  updatePermission,
+  deletePermission,
+  permissionKeys,
+  permissionError,
+} from "./api.js";
 
 export default function PermissionPage() {
+  const accountId = useAuthStore((state) => state.session?.account.id);
+  return <PermissionWorkspace key={accountId} accountId={accountId} />;
+}
+
+function PermissionWorkspace({ accountId }) {
   const report = useOutletContext();
-  const role = useAuthStore((state) => state.session?.account.role);
-  const permissions = useDemoStore((state) => state.permissions);
-  const setPermissions = useDemoStore((state) => state.setPermissions);
-  const roles = useDemoStore((state) => state.roles);
+  const client = useQueryClient();
+  const keys = permissionKeys(accountId);
   const returnFocus = useRef(null);
-  const [query, setQuery] = useState("");
-  const [panel, setPanel] = useState(closedPanel);
+  const pending = useRef(false);
+  const [filter, setFilter] = useState("");
+  const [panel, setPanel] = useState({ mode: null, id: null });
   const [error, setError] = useState("");
-  const admin = role === "Admin";
-  const search = query.trim().toLowerCase();
+  const [deleting, setDeleting] = useState(false);
+  const list = useQuery({
+    queryKey: [...keys, "list"],
+    queryFn: ({ signal }) => getPermissions({ report, signal }),
+    retry: false,
+  });
+  const detail = useQuery({
+    queryKey: [...keys, "detail", panel.id],
+    queryFn: ({ signal }) => getPermissionById(panel.id, { report, signal }),
+    enabled: Boolean(panel.id),
+    retry: false,
+  });
+  const entry = detail.data?.permission;
+  const search = filter.trim().toLowerCase();
+  const permissions = list.data?.permissions ?? [];
   const filtered = permissions.filter(
-    ({ id, name }) =>
-      String(id) === search || name.toLowerCase().includes(search),
+    (permission) =>
+      String(permission.id) === search ||
+      permission.name.toLowerCase().includes(search),
   );
 
-  function show(mode, entry) {
-    setPanel({ mode, entry });
+  function show(mode, id = panel.id) {
+    if (pending.current) return;
+    setPanel({ mode, id });
     setError("");
   }
-
-  function commit(data) {
-    const { mode, entry } = panel;
-    const deleting = mode === "delete";
-    const method = deleting ? "DELETE" : mode === "create" ? "POST" : "PUT";
-    const route =
-      "/api/v1/Permission/" +
-      (deleting
-        ? "DeletePermission"
-        : mode === "create"
-          ? "CreatePermission"
-          : "UpdatePermission");
-    const conflict = deleting
-      ? roles.some((role) => role.permissionIds.includes(entry.id)) &&
-        "This permission is assigned to a role."
-      : permissions.some(
-          (item) =>
-            item.id !== entry?.id &&
-            item.name.toLowerCase() === data.name.toLowerCase(),
-        ) && "A permission with this name already exists.";
-    setError("");
-    if (conflict) {
-      setError(conflict);
-      report(method, route, 409, conflict);
-      return;
+  function close() {
+    show(null, null);
+  }
+  async function refresh() {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: keys }),
+      client.invalidateQueries({ queryKey: ["roles", accountId] }),
+      client.invalidateQueries({ queryKey: ["users", accountId] }),
+    ]);
+  }
+  async function save(values) {
+    if (pending.current) return;
+    pending.current = true;
+    try {
+      const creating = panel.mode === "create";
+      if (creating) await createPermission(values, { report });
+      else await updatePermission(panel.id, values, { report });
+      toast.success(creating ? "Permission created." : "Permission updated.");
+      await refresh();
+      setPanel(
+        creating ? { mode: null, id: null } : { mode: "view", id: panel.id },
+      );
+    } finally {
+      pending.current = false;
     }
-    setPermissions((current) => {
-      if (deleting) return current.filter((item) => item.id !== entry.id);
-      if (entry)
-        return current.map((item) =>
-          item.id === entry.id ? { ...item, ...data } : item,
-        );
-      return [
-        ...current,
-        { ...data, id: Math.max(0, ...current.map((item) => item.id)) + 1 },
-      ];
-    });
-    toast.success(
-      deleting
-        ? "Deleted permission " + entry.name + "."
-        : "Saved permission " + data.name + ".",
-    );
-    report(method, route, 200, null);
-    setPanel(closedPanel);
   }
-
+  async function remove() {
+    if (pending.current) return;
+    pending.current = true;
+    setDeleting(true);
+    setError("");
+    try {
+      await deletePermission(panel.id, { report });
+      toast.success("Permission deleted.");
+      // Close before invalidating so the deleted detail is not fetched again.
+      setPanel({ mode: null, id: null });
+      client.removeQueries({ queryKey: [...keys, "detail", panel.id] });
+      await refresh();
+    } catch (failure) {
+      setError(permissionError(failure));
+    } finally {
+      pending.current = false;
+      setDeleting(false);
+    }
+  }
   return (
     <>
       <PageHeading
         title="Permissions"
         description="Search and manage application permissions."
         action={
-          admin && (
-            <Button onClick={() => show("create")}>Create permission</Button>
-          )
+          <Button onClick={() => show("create", null)}>
+            Create permission
+          </Button>
         }
       />
-
       <Card className="min-w-0">
-        {!admin ? (
-          <AccessDenied />
-        ) : (
-          <>
-            <div className="px-4">
-              <FormField
-                label="Filter permissions"
-                hint="Search by name or exact ID."
-              >
-                <Input
-                  type="search"
-                  placeholder="For example: User:: or 3"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </FormField>
-              <Button
-                variant="outline"
-                type="button"
-                disabled={!query}
-                onClick={() => setQuery("")}
-              >
-                Clear filter
+        <CardContent className="flex flex-col gap-4">
+          <FormField
+            label="Filter permissions"
+            hint="Search by name or exact ID."
+          >
+            <Input
+              type="search"
+              placeholder="For example: User:: or 3"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            />
+          </FormField>
+          <Button
+            className="self-start"
+            variant="outline"
+            disabled={!filter}
+            onClick={() => setFilter("")}
+          >
+            Clear filter
+          </Button>
+          {list.isPending ? (
+            <p role="status">Loading permissions…</p>
+          ) : list.isError ? (
+            <div className="flex flex-col items-start gap-3">
+              <p role="alert">{permissionError(list.error)}</p>
+              <Button variant="outline" onClick={() => list.refetch()}>
+                Try again
               </Button>
             </div>
-            {filtered.length > 0 ? (
-              <CatalogTable
-                entries={filtered}
-                onSelect={(entry) => {
-                  report(
-                    "GET",
-                    "/api/v1/Permission/GetPermissionById?permissionId=" +
-                      entry.id,
-                    200,
-                    { permission: entry },
-                  );
-                  show("view", entry);
-                }}
-              />
-            ) : (
-              <EmptyState>
-                {permissions.length === 0
-                  ? "No permissions to display."
-                  : "No permissions match your filter."}
-              </EmptyState>
-            )}
-            {filtered.length > 0 && (
-              <div className="flex items-center justify-between gap-3 border-t px-4 py-3 text-sm text-muted-foreground">
-                <span role="status">{filtered.length} permissions</span>
-              </div>
-            )}
-          </>
-        )}
+          ) : (
+            <>
+              {filtered.length ? (
+                <CatalogTable
+                  entries={filtered}
+                  onSelect={(permission) => show("view", permission.id)}
+                />
+              ) : (
+                <EmptyState>
+                  {permissions.length
+                    ? "No permissions match your filter."
+                    : "No permissions to display."}
+                </EmptyState>
+              )}
+              <p className="text-sm text-muted-foreground" role="status">
+                {filtered.length} permissions
+              </p>
+            </>
+          )}
+        </CardContent>
       </Card>
       {panel.mode === "view" && (
         <EditorSheet
-          returnFocus={returnFocus}
           title="Permission details"
-          onClose={() => setPanel(closedPanel)}
+          returnFocus={returnFocus}
+          onClose={close}
         >
-          <CatalogDetails entry={panel.entry} />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={() => show("edit", panel.entry)}>
-              Edit permission
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => show("delete", panel.entry)}
-            >
-              Delete permission
-            </Button>
-          </div>
+          {detail.isPending ? (
+            <p role="status">Loading permission…</p>
+          ) : detail.isError ? (
+            <div className="flex flex-col items-start gap-3">
+              <p role="alert">{permissionError(detail.error)}</p>
+              <Button variant="outline" onClick={() => detail.refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <>
+              <CatalogDetails entry={entry} />
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => show("edit")}>Edit permission</Button>
+                <Button variant="destructive" onClick={() => show("delete")}>
+                  Delete permission
+                </Button>
+              </div>
+            </>
+          )}
         </EditorSheet>
       )}
       {(panel.mode === "create" || panel.mode === "edit") && (
-        <CatalogEditor
+        <PermissionEditor
+          entry={panel.mode === "edit" ? entry : undefined}
           returnFocus={returnFocus}
-          title={
-            panel.mode === "create" ? "Create permission" : "Edit permission"
-          }
-          initial={panel.entry}
-          onClose={() => setPanel(closedPanel)}
-          onSave={commit}
-          error={error}
+          onSave={save}
+          onClose={() => (panel.mode === "edit" ? show("view") : close())}
         />
       )}
-      {panel.mode === "delete" && (
+      {panel.mode === "delete" && entry && (
         <ConfirmAction
-          returnFocus={returnFocus}
           title="Delete permission"
-          error={error}
+          returnFocus={returnFocus}
+          pending={deleting}
           danger
-          confirmLabel="Delete permission"
-          onClose={() => setPanel(closedPanel)}
-          onConfirm={() => commit()}
+          error={error}
+          confirmLabel={deleting ? "Deleting…" : "Delete permission"}
+          onClose={() => show("view")}
+          onConfirm={remove}
         >
           <p>
-            Delete permission <strong>{panel.entry.name}</strong> from the
-            catalog?
+            Delete permission <strong>{entry.name}</strong> from the catalog?
           </p>
         </ConfirmAction>
       )}

@@ -64,7 +64,8 @@ export default function ConsoleLayout() {
             <SidebarTrigger />
             <Badge variant="secondary">
               {location.pathname.startsWith("/users") ||
-              location.pathname === "/roles"
+              location.pathname === "/roles" ||
+              location.pathname === "/permissions"
                 ? "Live API"
                 : "Demo data"}
             </Badge>

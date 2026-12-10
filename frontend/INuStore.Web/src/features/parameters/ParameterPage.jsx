@@ -1,85 +1,75 @@
-import { useDemoStore } from "@/layout/demoStore.js";
-import { useAuthStore } from "@/features/auth/sessionStore.js";
+import { useRef, useState } from "react";
+import { useOutletContext } from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { PageHeading, AccessDenied } from "@/components/ConsolePage.jsx";
-import { EditorSheet } from "@/components/ConsoleOverlays.jsx";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
+import { PageHeading } from "@/components/ConsolePage.jsx";
 import FormField from "@/components/FormField.jsx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Card } from "@/components/ui/card";
-import { FieldGroup } from "@/components/ui/field";
-import { useRef, useState } from "react";
-import { useOutletContext } from "react-router";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import ParameterEditor from "./ParameterEditor.jsx";
+import { parameterSearchSchema } from "./parameterSchema.js";
+import {
+  getParameterByKey,
+  createParameter,
+  updateParameter,
+  parameterKeys,
+  parameterError,
+} from "./api.js";
 
 export default function ParameterPage() {
+  const accountId = useAuthStore((state) => state.session?.account.id);
+  return <ParameterWorkspace key={accountId} accountId={accountId} />;
+}
+
+function ParameterWorkspace({ accountId }) {
   const report = useOutletContext();
-  const role = useAuthStore((state) => state.session?.account.role);
-  const parameters = useDemoStore((state) => state.parameters);
-  const setParameters = useDemoStore((state) => state.setParameters);
+  const client = useQueryClient();
   const returnFocus = useRef(null);
-  const [query, setQuery] = useState("");
-  const [result, setResult] = useState(null);
-  const [lookupError, setLookupError] = useState("");
+  const pending = useRef(false);
+  const [lookupKey, setLookupKey] = useState("");
   const [panel, setPanel] = useState(null);
-  const [error, setError] = useState("");
-  const admin = role === "Admin";
-  const prefix = "/api/v1/ApplicationParameter/";
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(parameterSearchSchema),
+    defaultValues: { key: "" },
+  });
+  const lookup = useQuery({
+    queryKey: [...parameterKeys(accountId), lookupKey],
+    queryFn: ({ signal }) => getParameterByKey(lookupKey, { report, signal }),
+    enabled: Boolean(lookupKey),
+    retry: false,
+  });
+  const parameter = lookup.data?.parameter;
 
-  function lookup(event) {
-    event.preventDefault();
-    const key = query.trim();
-    if (!key) {
-      setLookupError("Enter a parameter key.");
-      return;
-    }
-    setLookupError("");
-    setResult(null);
-    const route = prefix + "GetByKey?key=" + encodeURIComponent(key);
-    if (!Object.hasOwn(parameters, key)) {
-      const message = "No parameter was found for “" + key + "”.";
-      setLookupError(message);
-      report("GET", route, 404, message);
-      return;
-    }
-    setResult(key);
-    report("GET", route, 200, { key, value: parameters[key] });
+  function search(values) {
+    if (values.key === lookupKey) void lookup.refetch();
+    else setLookupKey(values.key);
   }
-
-  function openPanel(key) {
-    setError("");
-    setPanel({
-      editing: key !== undefined,
-      key: key ?? "",
-      value: key === undefined ? "" : parameters[key],
-    });
+  function close() {
+    if (!pending.current) setPanel(null);
   }
-
-  function save(event) {
-    event.preventDefault();
-    const { editing, value } = panel;
-    const key = panel.key.trim();
-    if (!key) {
-      setError("Enter a key before saving.");
-      return;
+  async function save(values) {
+    if (pending.current) return;
+    pending.current = true;
+    try {
+      if (panel.mode === "edit") await updateParameter(values, { report });
+      else await createParameter(values, { report });
+      toast.success("Parameter saved.");
+      setPanel(null);
+      reset({ key: values.key });
+      setLookupKey(values.key);
+      await client.invalidateQueries({ queryKey: parameterKeys(accountId) });
+    } finally {
+      pending.current = false;
     }
-    setError("");
-    const method = editing ? "PUT" : "POST";
-    const route = prefix + (editing ? "Update" : "Create");
-    const duplicate = !editing && Object.hasOwn(parameters, key);
-    if (duplicate) {
-      const message = "This key already exists.";
-      setError(message);
-      report(method, route, 409, message);
-      return;
-    }
-    setParameters((current) => ({ ...current, [key]: value }));
-    setResult(key);
-    setQuery(key);
-    toast.success("Saved parameter " + key + ".");
-    setLookupError("");
-    report(method, route, 200, null);
-    setPanel(null);
   }
 
   return (
@@ -88,109 +78,80 @@ export default function ParameterPage() {
         title="Application Parameters"
         description="Find and edit configuration values by key."
         action={
-          admin && <Button onClick={() => openPanel()}>Create parameter</Button>
+          <Button onClick={() => setPanel({ mode: "create" })}>
+            Create parameter
+          </Button>
         }
       />
-
-      <Card className="min-w-0 px-4 sm:px-5">
-        {!admin ? (
-          <AccessDenied />
-        ) : (
-          <>
-            <form
-              className="flex flex-wrap items-start gap-3 sm:items-center sm:[&_[data-slot=field]]:max-w-sm"
-              onSubmit={lookup}
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          <form
+            className="flex flex-wrap items-start gap-3 sm:[&_[data-slot=field]]:max-w-sm"
+            noValidate
+            onSubmit={handleSubmit(search)}
+          >
+            <FormField
+              label="Search by key"
+              error={errors.key?.message}
+              hint="For example: Store.DisplayName."
             >
-              <FormField
-                label="Search by key"
-                error={lookupError}
-                hint="For example: Store.DisplayName, Store.WelcomeMessage, or Store.FooterNote."
-              >
-                <Input
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setLookupError("");
-                  }}
-                  required
-                  maxLength={256}
-                />
-              </FormField>
-              <Button type="submit">Search</Button>
-            </form>
-
-            {result && (
-              <article className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-semibold">
-                    <code>{result}</code>
-                  </h2>
+              <Input {...register("key")} />
+            </FormField>
+            <Button type="submit" disabled={lookup.isFetching}>
+              {lookup.isFetching ? "Searching…" : "Search"}
+            </Button>
+          </form>
+          {!lookupKey ? (
+            <p className="text-sm text-muted-foreground">
+              Enter a key to find a parameter.
+            </p>
+          ) : lookup.isFetching || lookup.isPending ? (
+            <p role="status">Loading parameter {lookupKey}…</p>
+          ) : lookup.isError ? (
+            <div className="flex flex-col items-start gap-3">
+              <p role="alert">
+                {parameterError(lookup.error)} Key · {lookupKey}
+              </p>
+              <Button variant="outline" onClick={() => lookup.refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            parameter && (
+              <Card className="min-w-0">
+                <CardHeader className="flex flex-wrap items-start justify-between gap-3">
+                  <CardTitle className="wrap-anywhere">
+                    <code>{parameter.key}</code>
+                  </CardTitle>
                   <Button
                     variant="outline"
-                    type="button"
-                    onClick={() => openPanel(result)}
+                    onClick={() => setPanel({ mode: "edit", parameter })}
                   >
                     Edit
                   </Button>
-                </div>
-                <p className="text-sm text-muted-foreground">Value</p>
-                {parameters[result] === "" ? (
-                  <p className="text-sm text-muted-foreground">Empty value</p>
-                ) : (
-                  <pre className="text-sm whitespace-pre-wrap wrap-anywhere">
-                    {parameters[result]}
-                  </pre>
-                )}
-              </article>
-            )}
-          </>
-        )}
+                </CardHeader>
+                <CardContent>
+                  <p className="mb-2 text-sm text-muted-foreground">Value</p>
+                  {parameter.value === "" ? (
+                    <p className="text-sm text-muted-foreground">Empty value</p>
+                  ) : (
+                    <pre className="text-sm whitespace-pre-wrap wrap-anywhere">
+                      {parameter.value}
+                    </pre>
+                  )}
+                </CardContent>
+              </Card>
+            )
+          )}
+        </CardContent>
       </Card>
       {panel && (
-        <EditorSheet
+        <ParameterEditor
+          parameter={panel.parameter}
           returnFocus={returnFocus}
-          title={panel.editing ? "Edit parameter" : "Create parameter"}
-          onClose={() => setPanel(null)}
-        >
-          <form onSubmit={save}>
-            <FieldGroup>
-              <FormField label="Key" error={error}>
-                <Input
-                  value={panel.key}
-                  onChange={(event) =>
-                    setPanel({ ...panel, key: event.target.value })
-                  }
-                  maxLength={256}
-                  required
-                  readOnly={panel.editing}
-                />
-              </FormField>
-              <FormField
-                label="Value"
-                hint="You can leave this empty. Spaces and line breaks are preserved."
-              >
-                <Textarea
-                  value={panel.value}
-                  onChange={(event) =>
-                    setPanel({ ...panel, value: event.target.value })
-                  }
-                  rows={8}
-                />
-              </FormField>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => setPanel(null)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit">Save</Button>
-              </div>
-            </FieldGroup>
-          </form>
-        </EditorSheet>
+          onClose={close}
+          onSave={save}
+        />
       )}
     </>
   );

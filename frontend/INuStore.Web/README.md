@@ -1,6 +1,6 @@
 # INuStore Web
 
-INuStore Web là ứng dụng React để thực hành các luồng quản trị của INuStore, từ đăng nhập đến quản lý người dùng, vai trò, quyền, tham số và tệp. Đăng ký, đăng nhập, làm mới phiên, đăng xuất, Users, Roles và Permissions gọi ASP.NET Core API. Các trang console còn lại dùng dữ liệu demo trong trình duyệt.
+INuStore Web là ứng dụng React để thực hành các luồng quản trị của INuStore, từ đăng nhập đến quản lý người dùng, vai trò, quyền, tham số và tệp. Đăng ký, đăng nhập, làm mới phiên, đăng xuất, Users, Roles, Permissions và Parameters gọi ASP.NET Core API. Các trang console còn lại dùng dữ liệu demo trong trình duyệt.
 
 ## Chạy trên máy local
 
@@ -35,10 +35,10 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 | `/users`, `/users/:userId`    | Admin phân trang, tải thêm, tạo/sửa/xóa tài khoản, quản lý vai trò và xem quyền qua API. |
 | `/roles`                      | Admin xem danh sách, chi tiết, tạo/sửa/xóa role và gán/gỡ permission qua API.          |
 | `/permissions`                | Admin lọc, xem chi tiết và tạo/sửa/xóa permission qua API.                            |
-| `/parameters`                 | Admin thực hành quản lý tham số ứng dụng bằng dữ liệu demo.                          |
+| `/parameters`                 | Admin tìm theo key, tạo parameter và sửa value qua API.                          |
 | `/files`                      | Mô phỏng upload trực tiếp, upload bằng URL ký sẵn, upload nhiều phần và tải tệp mẫu. |
 
-Users, Roles và Permissions quản lý dữ liệu API bằng TanStack Query, dùng phiên đăng nhập hiện tại và hiển thị kết quả thật trong Request / Response. Users lưu chế độ hiển thị và phân trang trong URL. Các trang demo đọc dữ liệu từ [demoStore.js](src/layout/demoStore.js) và đặt lại dữ liệu khi đăng xuất.
+Users, Roles, Permissions và Parameters quản lý dữ liệu API bằng TanStack Query, dùng phiên đăng nhập hiện tại và hiển thị kết quả thật trong Request / Response. Users lưu chế độ hiển thị và phân trang trong URL. Các trang demo đọc dữ liệu từ [demoStore.js](src/layout/demoStore.js) và đặt lại dữ liệu khi đăng xuất.
 
 Trang Roles gọi `GetAllRoles`, `GetRoleById`, `CreateRole`, `UpdateRole` và `DeleteRole` dưới `/api/v1/Role`. Sheet chi tiết đọc quyền đã gán qua `GET /api/v1/Role/{roleId}/permissions`. Danh mục quyền lấy từ `GET /api/v1/Permission/GetAllPermissions`; gán qua `PATCH /api/v1/Role/{roleId}/permissions` và gỡ qua `DELETE /api/v1/Role/{roleId}/permissions/{permissionId}`. Các thao tác này yêu cầu Admin. Role hệ thống có tên cố định và được phép sửa description cùng danh sách permission.
 
@@ -86,3 +86,5 @@ Chạy trong `frontend/INuStore.Web`.
 Để kiểm tra thủ công, thử đăng ký, đăng nhập, tải lại trang và đăng xuất. Mở tab Network trong DevTools khi thử luồng Auth để đối chiếu request với ứng dụng. Có thể xem hợp đồng API ở [Swagger UI](http://localhost:6000/swagger/index.html) khi backend chạy profile `http`. Khi sửa code frontend, xem thêm [quy ước của project](AGENTS.md).
 
 Trang Permissions dùng các endpoint `GetAllPermissions`, `GetPermissionById`, `CreatePermission`, `UpdatePermission` và `DeletePermission` dưới `/api/v1/Permission`. Bộ lọc theo tên hoặc ID chạy trên danh sách đã tải. Xóa permission đang gán cho role sẽ hiển thị lỗi từ backend. Sau thay đổi, cache Permission cùng dữ liệu liên quan trên Role và User được làm mới.
+
+Trang Parameters gọi `GET /api/v1/ApplicationParameter/GetByKey?key=…`, `POST /api/v1/ApplicationParameter/Create` và `PUT /api/v1/ApplicationParameter/Update`. Các thao tác yêu cầu Admin. Key được trim và giới hạn 256 ký tự, value cho phép rỗng và giữ nguyên khoảng trắng cùng xuống dòng. Khi sửa, key được khóa. Sau khi lưu, trang tải lại giá trị từ server; nếu đọc lại thất bại, dùng nút Try again để thử lại truy vấn.

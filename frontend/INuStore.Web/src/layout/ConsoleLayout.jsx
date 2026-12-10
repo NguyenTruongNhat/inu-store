@@ -65,7 +65,8 @@ export default function ConsoleLayout() {
             <Badge variant="secondary">
               {location.pathname.startsWith("/users") ||
               location.pathname === "/roles" ||
-              location.pathname === "/permissions"
+              location.pathname === "/permissions" ||
+              location.pathname === "/parameters"
                 ? "Live API"
                 : "Demo data"}
             </Badge>

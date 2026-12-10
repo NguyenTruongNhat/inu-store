@@ -104,7 +104,14 @@ export default function AppRoutes() {
               </RequireAdmin>
             }
           />
-          <Route path="/parameters" element={<ParameterPage />} />
+          <Route
+            path="/parameters"
+            element={
+              <RequireAdmin>
+                <ParameterPage />
+              </RequireAdmin>
+            }
+          />
           <Route path="/files" element={<FilesPage />} />
         </Route>
         <Route

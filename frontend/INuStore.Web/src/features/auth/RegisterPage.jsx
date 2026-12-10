@@ -3,7 +3,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Field } from "@/components/PreviewUI.jsx";
+import { toast } from "sonner";
+import FormField from "@/components/FormField.jsx";
+import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api.js";
 import {
   getRegistrationErrors,
@@ -56,12 +58,12 @@ export default function RegisterPage() {
     try {
       const { status } = await mutation.mutateAsync(values);
       reset();
+      toast.success("Account created successfully.");
       navigate("/login", {
         replace: true,
         state: {
           name: values.userName,
           returnTo,
-          notice: "Account created successfully.",
           preview: requestDetails(status, true),
         },
       });
@@ -95,12 +97,15 @@ export default function RegisterPage() {
     <AuthLayout
       title="Register"
       description="Create an INuStore account."
-      demo={false}
       noValidate
       alternate={
         <>
           Already have an account?{" "}
-          <Link to="/login" state={{ returnTo }}>
+          <Link
+            className="font-medium text-foreground underline underline-offset-4"
+            to="/login"
+            state={{ returnTo }}
+          >
             Sign in
           </Link>
         </>
@@ -111,29 +116,29 @@ export default function RegisterPage() {
       error={errors.root?.server?.message}
       preview={preview}
     >
-      <Field label="Username" error={errors.userName?.message}>
-        <input autoComplete="username" required {...register("userName")} />
-      </Field>
-      <Field label="Email" error={errors.email?.message}>
-        <input
+      <FormField label="Username" error={errors.userName?.message}>
+        <Input autoComplete="username" required {...register("userName")} />
+      </FormField>
+      <FormField label="Email" error={errors.email?.message}>
+        <Input
           type="email"
           autoComplete="email"
           required
           {...register("email")}
         />
-      </Field>
-      <Field
+      </FormField>
+      <FormField
         label="Password"
         hint={passwordHint}
         error={errors.password?.message}
       >
-        <input
+        <Input
           type="password"
           autoComplete="new-password"
           required
           {...register("password")}
         />
-      </Field>
+      </FormField>
     </AuthLayout>
   );
 }

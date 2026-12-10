@@ -1,40 +1,38 @@
-import { useState } from "react";
+import { useDemoStore } from "@/layout/demoStore.js";
+import { toast } from "sonner";
+import {
+  PageHeading,
+  AccessDenied,
+  EmptyState,
+} from "@/components/ConsolePage.jsx";
+import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
+import FormField from "@/components/FormField.jsx";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { useRef, useState } from "react";
 import { useOutletContext } from "react-router";
 import {
   CatalogDetails,
   CatalogEditor,
   CatalogTable,
 } from "@/components/CatalogUI.jsx";
-import {
-  Confirm,
-  Dialog,
-  Feedback,
-  Field,
-  PageHeading,
-  ReadState,
-} from "@/components/PreviewUI.jsx";
-import { waitForPreview } from "@/layout/demoData.js";
+
+const closedPanel = { mode: null, entry: null };
 
 export default function PermissionPage() {
-  const {
-    account,
-    scenario,
-    retryRead,
-    takeWriteFailure,
-    permissions,
-    setPermissions,
-    roles,
-    report,
-  } = useOutletContext();
+  const report = useOutletContext();
+  const account = useDemoStore((state) => state.account);
+  const permissions = useDemoStore((state) => state.permissions);
+  const setPermissions = useDemoStore((state) => state.setPermissions);
+  const roles = useDemoStore((state) => state.roles);
+  const returnFocus = useRef(null);
   const [query, setQuery] = useState("");
-  const [panel, setPanel] = useState(null);
-  const [notice, setNotice] = useState("");
+  const [panel, setPanel] = useState(closedPanel);
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
-  const state = account.role === "Admin" ? scenario : "forbidden";
-  const source = state === "empty" ? [] : permissions;
+  const admin = account.role === "Admin";
   const search = query.trim().toLowerCase();
-  const filtered = source.filter(
+  const filtered = permissions.filter(
     ({ id, name }) =>
       String(id) === search || name.toLowerCase().includes(search),
   );
@@ -44,8 +42,7 @@ export default function PermissionPage() {
     setError("");
   }
 
-  async function commit(data) {
-    if (pending) return;
+  function commit(data) {
     const { mode, entry } = panel;
     const deleting = mode === "delete";
     const method = deleting ? "DELETE" : mode === "create" ? "POST" : "PUT";
@@ -64,14 +61,10 @@ export default function PermissionPage() {
             item.id !== entry?.id &&
             item.name.toLowerCase() === data.name.toLowerCase(),
         ) && "A permission with this name already exists.";
-    setPending(true);
     setError("");
-    await waitForPreview();
-    setPending(false);
-    if (conflict || takeWriteFailure()) {
-      const message = conflict || "The simulated save failed.";
-      setError(message);
-      report(method, route, conflict ? 409 : 500, message);
+    if (conflict) {
+      setError(conflict);
+      report(method, route, 409, conflict);
       return;
     }
     setPermissions((current) => {
@@ -85,13 +78,13 @@ export default function PermissionPage() {
         { ...data, id: Math.max(0, ...current.map((item) => item.id)) + 1 },
       ];
     });
-    setNotice(
+    toast.success(
       deleting
         ? "Deleted permission " + entry.name + "."
         : "Saved permission " + data.name + ".",
     );
     report(method, route, 200, null);
-    setPanel(null);
+    setPanel(closedPanel);
   }
 
   return (
@@ -100,114 +93,114 @@ export default function PermissionPage() {
         title="Permissions"
         description="Search and manage application permissions."
         action={
-          state !== "forbidden" && (
-            <button className="primary" onClick={() => show("create")}>
-              Create permission
-            </button>
+          admin && (
+            <Button onClick={() => show("create")}>Create permission</Button>
           )
         }
       />
-      {notice && <Feedback type="success">{notice}</Feedback>}
-      <section className="surface">
-        <ReadState state={state} onRetry={retryRead}>
-          <div className="section-pad filter-bar">
-            <Field
-              label="Filter permissions"
-              hint="Search by name or exact ID."
-            >
-              <input
-                type="search"
-                placeholder="For example: User:: or 3"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </Field>
-            <button
-              type="button"
-              disabled={!query}
-              onClick={() => setQuery("")}
-            >
-              Clear filter
-            </button>
-          </div>
-          {filtered.length > 0 ? (
-            <CatalogTable
-              entries={filtered}
-              onSelect={(entry) => {
-                report(
-                  "GET",
-                  "/api/v1/Permission/GetPermissionById?permissionId=" +
-                    entry.id,
-                  200,
-                  { permission: entry },
-                );
-                show("view", entry);
-              }}
-            />
-          ) : (
-            <Feedback>
-              {source.length === 0
-                ? "No permissions to display."
-                : "No permissions match your filter."}
-            </Feedback>
-          )}
-          {filtered.length > 0 && (
-            <div className="table-footer">
-              <span role="status">{filtered.length} permissions</span>
+
+      <Card className="min-w-0">
+        {!admin ? (
+          <AccessDenied />
+        ) : (
+          <>
+            <div className="px-4">
+              <FormField
+                label="Filter permissions"
+                hint="Search by name or exact ID."
+              >
+                <Input
+                  type="search"
+                  placeholder="For example: User:: or 3"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </FormField>
+              <Button
+                variant="outline"
+                type="button"
+                disabled={!query}
+                onClick={() => setQuery("")}
+              >
+                Clear filter
+              </Button>
             </div>
-          )}
-        </ReadState>
-      </section>
-      {panel?.mode === "view" && (
-        <Dialog
+            {filtered.length > 0 ? (
+              <CatalogTable
+                entries={filtered}
+                onSelect={(entry) => {
+                  report(
+                    "GET",
+                    "/api/v1/Permission/GetPermissionById?permissionId=" +
+                      entry.id,
+                    200,
+                    { permission: entry },
+                  );
+                  show("view", entry);
+                }}
+              />
+            ) : (
+              <EmptyState>
+                {permissions.length === 0
+                  ? "No permissions to display."
+                  : "No permissions match your filter."}
+              </EmptyState>
+            )}
+            {filtered.length > 0 && (
+              <div className="flex items-center justify-between gap-3 border-t px-4 py-3 text-sm text-muted-foreground">
+                <span role="status">{filtered.length} permissions</span>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+      {panel.mode === "view" && (
+        <EditorSheet
+          returnFocus={returnFocus}
           title="Permission details"
-          drawer
-          onClose={() => setPanel(null)}
+          onClose={() => setPanel(closedPanel)}
         >
           <CatalogDetails entry={panel.entry} />
-          <div className="actions">
-            <button
-              className="primary"
-              onClick={() => show("edit", panel.entry)}
-            >
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={() => show("edit", panel.entry)}>
               Edit permission
-            </button>
-            <button
-              className="danger-outline"
+            </Button>
+            <Button
+              variant="destructive"
               onClick={() => show("delete", panel.entry)}
             >
               Delete permission
-            </button>
+            </Button>
           </div>
-        </Dialog>
+        </EditorSheet>
       )}
-      {(panel?.mode === "create" || panel?.mode === "edit") && (
+      {(panel.mode === "create" || panel.mode === "edit") && (
         <CatalogEditor
+          returnFocus={returnFocus}
           title={
             panel.mode === "create" ? "Create permission" : "Edit permission"
           }
           initial={panel.entry}
-          onClose={() => setPanel(null)}
+          onClose={() => setPanel(closedPanel)}
           onSave={commit}
-          pending={pending}
           error={error}
         />
       )}
-      {panel?.mode === "delete" && (
-        <Confirm
+      {panel.mode === "delete" && (
+        <ConfirmAction
+          returnFocus={returnFocus}
           title="Delete permission"
-          pending={pending}
           error={error}
           danger
           confirmLabel="Delete permission"
-          onClose={() => setPanel(null)}
+          onClose={() => setPanel(closedPanel)}
           onConfirm={() => commit()}
         >
           <p>
             Delete permission <strong>{panel.entry.name}</strong> from the
             catalog?
           </p>
-        </Confirm>
+        </ConfirmAction>
       )}
     </>
   );

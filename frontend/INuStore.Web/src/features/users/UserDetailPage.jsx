@@ -1,50 +1,49 @@
-import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useState } from "react";
-import { Link, useLocation, useOutletContext, useParams } from "react-router";
+import { useDemoStore } from "@/layout/demoStore.js";
+import { toast } from "sonner";
+import { PageHeading, EmptyState } from "@/components/ConsolePage.jsx";
+import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
+import FormField from "@/components/FormField.jsx";
+import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Confirm,
-  Dialog,
-  Feedback,
+  FieldGroup,
+  FieldSet,
+  FieldLegend,
   Field,
-  PageHeading,
-  ReadState,
-} from "@/components/PreviewUI.jsx";
-import { waitForPreview } from "@/layout/demoData.js";
+  FieldLabel,
+} from "@/components/ui/field";
+import { ArrowLeft } from "lucide-react";
+import { useRef, useState } from "react";
+import { Link, useLocation, useOutletContext, useParams } from "react-router";
 
 export default function UserDetailPage() {
   const { userId } = useParams();
-  const context = useOutletContext();
-  return (
-    <UserDetail
-      key={userId}
-      user={context.users.find((item) => String(item.id) === userId)}
-      context={context}
-    />
+  const user = useDemoStore((state) =>
+    state.users.find((item) => String(item.id) === userId),
   );
+  return <UserDetail key={userId} user={user} />;
 }
 
-function UserDetail({ user, context }) {
+function UserDetail({ user }) {
   const location = useLocation();
-  const {
-    account,
-    scenario,
-    retryRead,
-    takeWriteFailure,
-    roles,
-    permissions,
-    setUsers,
-    report,
-  } = context;
+  const report = useOutletContext();
+  const account = useDemoStore((state) => state.account);
+  const roles = useDemoStore((state) => state.roles);
+  const permissions = useDemoStore((state) => state.permissions);
+  const setUsers = useDemoStore((state) => state.setUsers);
+  const returnFocus = useRef(null);
   const [mode, setMode] = useState(null);
   const [selected, setSelected] = useState([]);
   const [confirm, setConfirm] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
   const back = (
-    <Link className="back-link" to={location.state?.listUrl ?? "/users"}>
-      <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" /> User list
+    <Link
+      className="mb-2 flex w-fit items-center gap-2 rounded-md text-sm font-medium underline-offset-4 hover:underline"
+      to={location.state?.listUrl ?? "/users"}
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" /> User list
     </Link>
   );
 
@@ -64,7 +63,6 @@ function UserDetail({ user, context }) {
       .join(", ") || "None";
 
   function open(action, id) {
-    setError("");
     setMode(action);
     setSelected(action === "replace" ? [...user.roleIds] : id ? [id] : []);
     setConfirm(action === "remove");
@@ -73,34 +71,22 @@ function UserDetail({ user, context }) {
   function close() {
     setMode(null);
     setConfirm(false);
-    setError("");
   }
 
-  async function save() {
-    if (pending) return;
-    setPending(true);
-    setError("");
+  function save() {
     const method = mode === "remove" ? "DELETE" : "PUT";
     const route =
       "/api/v1/User/" +
       user.id +
       "/roles" +
       (mode === "replace" ? "" : "/" + selected[0]);
-    await waitForPreview();
-    setPending(false);
-    if (takeWriteFailure()) {
-      const message = "The simulated role update failed.";
-      setError(message);
-      report(method, route, 500, message);
-      return;
-    }
     setUsers((current) =>
       current.map((item) =>
         item.id === user.id ? { ...item, roleIds: nextIds } : item,
       ),
     );
     report(method, route, 200, null);
-    setNotice("Updated roles for " + user.name + ".");
+    toast.success("Updated roles for " + user.name + ".");
     close();
   }
 
@@ -112,169 +98,169 @@ function UserDetail({ user, context }) {
       >
         {back}
       </PageHeading>
-      <ReadState state={scenario} onRetry={retryRead}>
-        {!user || scenario === "empty" ? (
-          <Feedback>User not found.</Feedback>
-        ) : (
-          <>
-            <div className="detail-grid">
-              <section className="surface section-pad">
-                <h2>Account details</h2>
-                <dl className="details-list">
-                  <div>
-                    <dt>ID</dt>
-                    <dd>{user.id}</dd>
-                  </div>
-                  <div>
-                    <dt>Username</dt>
-                    <dd>{user.name}</dd>
-                  </div>
-                  <div>
-                    <dt>Email</dt>
-                    <dd>{user.email}</dd>
-                  </div>
-                </dl>
-              </section>
-              <section className="surface section-pad">
-                <div className="section-heading">
-                  <h2>Current roles</h2>
-                  <div className="actions">
-                    <button onClick={() => open("replace")}>
-                      Replace roles
-                    </button>
-                    <button
-                      className="primary"
-                      onClick={() => open("add")}
-                      disabled={available.length === 0}
-                    >
-                      Add role
-                    </button>
-                  </div>
+      {!user ? (
+        <EmptyState>User not found.</EmptyState>
+      ) : (
+        <>
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+            <Card className="min-w-0 px-4 sm:px-5">
+              <h2 className="font-semibold">Account details</h2>
+              <dl className="grid gap-3 text-sm [&_dt]:text-muted-foreground [&_dd]:wrap-anywhere">
+                <div>
+                  <dt>ID</dt>
+                  <dd>{user.id}</dd>
                 </div>
-                {notice && <Feedback type="success">{notice}</Feedback>}
-                {assigned.length === 0 ? (
-                  <p className="hint">This user has no roles.</p>
-                ) : (
-                  <ul className="record-list">
-                    {assigned.map((role) => (
-                      <li key={role.id}>
-                        <strong>{role.name}</strong>
-                        <button
-                          onClick={() => open("remove", role.id)}
-                          aria-label={"Remove role " + role.name}
-                        >
-                          Remove
-                        </button>
+                <div>
+                  <dt>Username</dt>
+                  <dd>{user.name}</dd>
+                </div>
+                <div>
+                  <dt>Email</dt>
+                  <dd>{user.email}</dd>
+                </div>
+              </dl>
+            </Card>
+            <Card className="min-w-0 px-4 sm:px-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-semibold">Current roles</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="outline" onClick={() => open("replace")}>
+                    Replace roles
+                  </Button>
+                  <Button
+                    onClick={() => open("add")}
+                    disabled={available.length === 0}
+                  >
+                    Add role
+                  </Button>
+                </div>
+              </div>
+
+              {assigned.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  This user has no roles.
+                </p>
+              ) : (
+                <ul className="divide-y [&_li]:flex [&_li]:items-center [&_li]:justify-between [&_li]:gap-3 [&_li]:py-2">
+                  {assigned.map((role) => (
+                    <li key={role.id}>
+                      <strong>{role.name}</strong>
+                      <Button
+                        variant="outline"
+                        onClick={() => open("remove", role.id)}
+                        aria-label={"Remove role " + role.name}
+                      >
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+          {account.role === "Admin" && (
+            <Card className="min-w-0 px-4 sm:px-5">
+              <h2 className="font-semibold">User permissions</h2>
+              {permissionIds.size === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  This user has no permissions.
+                </p>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {permissions
+                    .filter((item) => permissionIds.has(item.id))
+                    .map((item) => (
+                      <li key={item.id}>
+                        <Badge variant="secondary">{item.name}</Badge>
                       </li>
                     ))}
-                  </ul>
-                )}
-              </section>
-            </div>
-            {account.role === "Admin" && (
-              <section className="surface section-pad">
-                <h2>User permissions</h2>
-                {permissionIds.size === 0 ? (
-                  <p className="hint">This user has no permissions.</p>
-                ) : (
-                  <ul className="pills">
-                    {permissions
-                      .filter((item) => permissionIds.has(item.id))
-                      .map((item) => (
-                        <li className="pill" key={item.id}>
-                          {item.name}
-                        </li>
-                      ))}
-                  </ul>
-                )}
-              </section>
-            )}
-          </>
-        )}
-      </ReadState>
+                </ul>
+              )}
+            </Card>
+          )}
+        </>
+      )}
       {mode && user && !confirm && (
-        <Dialog
+        <EditorSheet
+          returnFocus={returnFocus}
           title={mode === "add" ? "Add role" : "Replace roles"}
-          drawer
-          pending={pending}
           onClose={close}
         >
           <form
-            className="form-stack"
             onSubmit={(event) => {
               event.preventDefault();
               if (mode === "replace") setConfirm(true);
               else save();
             }}
           >
-            <p className="hint">User · {user.name}</p>
-            {mode === "add" ? (
-              <Field label="Role">
-                <select
-                  required
-                  value={selected[0] ?? ""}
-                  disabled={pending}
-                  onChange={(event) =>
-                    setSelected(
-                      event.target.value ? [Number(event.target.value)] : [],
-                    )
-                  }
-                >
-                  <option value="">Select a role</option>
-                  {available.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {role.name}
-                    </option>
+            <FieldGroup>
+              <p className="text-sm text-muted-foreground">
+                User · {user.name}
+              </p>
+              {mode === "add" ? (
+                <FormField label="Role">
+                  <NativeSelect
+                    className="w-full"
+                    required
+                    value={selected[0] ?? ""}
+                    onChange={(event) =>
+                      setSelected(
+                        event.target.value ? [Number(event.target.value)] : [],
+                      )
+                    }
+                  >
+                    <option value="">Select a role</option>
+                    {available.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </FormField>
+              ) : (
+                <FieldSet>
+                  <FieldLegend>New roles</FieldLegend>
+                  {roles.map((role) => (
+                    <Field orientation="horizontal" key={role.id}>
+                      <Checkbox
+                        id={"choice-" + role.id}
+                        checked={selected.includes(role.id)}
+                        onCheckedChange={(checked) =>
+                          setSelected(
+                            checked
+                              ? [...selected, role.id]
+                              : selected.filter((id) => id !== role.id),
+                          )
+                        }
+                      />
+                      <FieldLabel htmlFor={"choice-" + role.id}>
+                        {role.name}
+                      </FieldLabel>
+                    </Field>
                   ))}
-                </select>
-              </Field>
-            ) : (
-              <fieldset className="choices">
-                <legend>New roles</legend>
-                {roles.map((role) => (
-                  <label key={role.id}>
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(role.id)}
-                      onChange={(event) =>
-                        setSelected(
-                          event.target.checked
-                            ? [...selected, role.id]
-                            : selected.filter((id) => id !== role.id),
-                        )
-                      }
-                    />
-                    {role.name}
-                  </label>
-                ))}
-              </fieldset>
-            )}
-            {error && <Feedback type="error">{error}</Feedback>}
-            <div className="actions">
-              <button type="button" onClick={close} disabled={pending}>
-                Cancel
-              </button>
-              <button className="primary" type="submit" disabled={pending}>
-                {pending
-                  ? "Saving…"
-                  : mode === "replace"
-                    ? "Review changes"
-                    : "Add role"}
-              </button>
-            </div>
+                </FieldSet>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" type="button" onClick={close}>
+                  Cancel
+                </Button>
+                <Button type="submit">
+                  {mode === "replace" ? "Review changes" : "Add role"}
+                </Button>
+              </div>
+            </FieldGroup>
           </form>
-        </Dialog>
+        </EditorSheet>
       )}
       {confirm && user && (
-        <Confirm
+        <ConfirmAction
+          returnFocus={returnFocus}
           title={mode === "remove" ? "Remove role" : "Confirm role replacement"}
-          pending={pending}
-          error={error}
           onClose={() => {
             if (mode === "remove") close();
             else {
               setConfirm(false);
-              setError("");
             }
           }}
           onConfirm={save}
@@ -284,7 +270,7 @@ function UserDetail({ user, context }) {
           <p>
             User <strong>{user.name}</strong>
           </p>
-          <dl className="details-list">
+          <dl className="grid gap-3 text-sm [&_dt]:text-muted-foreground [&_dd]:wrap-anywhere">
             <div>
               <dt>Add</dt>
               <dd>
@@ -301,7 +287,7 @@ function UserDetail({ user, context }) {
           {nextIds.length === 0 && (
             <p>The new list is empty. This user will have no roles.</p>
           )}
-        </Confirm>
+        </ConfirmAction>
       )}
     </>
   );

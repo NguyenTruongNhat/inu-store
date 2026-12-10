@@ -1,51 +1,41 @@
-import { useState } from "react";
+import { useDemoStore } from "@/layout/demoStore.js";
+import { toast } from "sonner";
+import { PageHeading, AccessDenied } from "@/components/ConsolePage.jsx";
+import { EditorSheet } from "@/components/ConsoleOverlays.jsx";
+import FormField from "@/components/FormField.jsx";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { FieldGroup } from "@/components/ui/field";
+import { useRef, useState } from "react";
 import { useOutletContext } from "react-router";
-import {
-  Dialog,
-  Feedback,
-  Field,
-  PageHeading,
-  ReadState,
-} from "@/components/PreviewUI.jsx";
-import { waitForPreview } from "@/layout/demoData.js";
 
 export default function ParameterPage() {
-  const {
-    account,
-    scenario,
-    retryRead,
-    takeWriteFailure,
-    parameters,
-    setParameters,
-    report,
-  } = useOutletContext();
+  const report = useOutletContext();
+  const account = useDemoStore((state) => state.account);
+  const parameters = useDemoStore((state) => state.parameters);
+  const setParameters = useDemoStore((state) => state.setParameters);
+  const returnFocus = useRef(null);
   const [query, setQuery] = useState("");
   const [result, setResult] = useState(null);
-  const [notice, setNotice] = useState("");
   const [lookupError, setLookupError] = useState("");
-  const [lookingUp, setLookingUp] = useState(false);
   const [panel, setPanel] = useState(null);
-  const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const state = account.role === "Admin" ? scenario : "forbidden";
+  const admin = account.role === "Admin";
   const prefix = "/api/v1/ApplicationParameter/";
 
-  async function lookup(event) {
+  function lookup(event) {
     event.preventDefault();
-    if (lookingUp) return;
     const key = query.trim();
     if (!key) {
       setLookupError("Enter a parameter key.");
       return;
     }
     setLookupError("");
-    setLookingUp(true);
     setResult(null);
-    setNotice("");
-    await waitForPreview();
-    setLookingUp(false);
     const route = prefix + "GetByKey?key=" + encodeURIComponent(key);
-    if (state === "empty" || !Object.hasOwn(parameters, key)) {
+    if (!Object.hasOwn(parameters, key)) {
       const message = "No parameter was found for “" + key + "”.";
       setLookupError(message);
       report("GET", route, 404, message);
@@ -64,9 +54,8 @@ export default function ParameterPage() {
     });
   }
 
-  async function save(event) {
+  function save(event) {
     event.preventDefault();
-    if (pending) return;
     const { editing, value } = panel;
     const key = panel.key.trim();
     if (!key) {
@@ -74,24 +63,19 @@ export default function ParameterPage() {
       return;
     }
     setError("");
-    setPending(true);
     const method = editing ? "PUT" : "POST";
     const route = prefix + (editing ? "Update" : "Create");
-    await waitForPreview();
-    setPending(false);
     const duplicate = !editing && Object.hasOwn(parameters, key);
-    if (duplicate || takeWriteFailure()) {
-      const message = duplicate
-        ? "This key already exists."
-        : "The simulated parameter save failed.";
+    if (duplicate) {
+      const message = "This key already exists.";
       setError(message);
-      report(method, route, duplicate ? 409 : 500, message);
+      report(method, route, 409, message);
       return;
     }
     setParameters((current) => ({ ...current, [key]: value }));
     setResult(key);
     setQuery(key);
-    setNotice("Saved parameter " + key + ".");
+    toast.success("Saved parameter " + key + ".");
     setLookupError("");
     report(method, route, 200, null);
     setPanel(null);
@@ -103,102 +87,109 @@ export default function ParameterPage() {
         title="Application Parameters"
         description="Find and edit configuration values by key."
         action={
-          state !== "forbidden" && (
-            <button className="primary" onClick={() => openPanel()}>
-              Create parameter
-            </button>
-          )
+          admin && <Button onClick={() => openPanel()}>Create parameter</Button>
         }
       />
-      {notice && <Feedback type="success">{notice}</Feedback>}
-      <section className="surface section-pad form-stack">
-        <ReadState state={state} onRetry={retryRead}>
-          <form className="filter-bar" onSubmit={lookup}>
-            <Field
-              label="Search by key"
-              hint="For example: Store.DisplayName, Store.WelcomeMessage, or Store.FooterNote."
+
+      <Card className="min-w-0 px-4 sm:px-5">
+        {!admin ? (
+          <AccessDenied />
+        ) : (
+          <>
+            <form
+              className="flex flex-wrap items-start gap-3 sm:items-center sm:[&_[data-slot=field]]:max-w-sm"
+              onSubmit={lookup}
             >
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                required
-                maxLength={256}
-                disabled={lookingUp}
-              />
-            </Field>
-            <button type="submit" className="primary" disabled={lookingUp}>
-              {lookingUp ? "Searching…" : "Search"}
-            </button>
-          </form>
-          {lookupError && <Feedback type="error">{lookupError}</Feedback>}
-          {result && state !== "empty" && (
-            <article className="parameter-result">
-              <div className="section-heading">
-                <h2>
-                  <code>{result}</code>
-                </h2>
-                <button type="button" onClick={() => openPanel(result)}>
-                  Edit
-                </button>
-              </div>
-              <p className="hint">Value</p>
-              {parameters[result] === "" ? (
-                <p className="empty-value">Empty value</p>
-              ) : (
-                <pre className="parameter-value">{parameters[result]}</pre>
-              )}
-            </article>
-          )}
-        </ReadState>
-      </section>
+              <FormField
+                label="Search by key"
+                error={lookupError}
+                hint="For example: Store.DisplayName, Store.WelcomeMessage, or Store.FooterNote."
+              >
+                <Input
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setLookupError("");
+                  }}
+                  required
+                  maxLength={256}
+                />
+              </FormField>
+              <Button type="submit">Search</Button>
+            </form>
+
+            {result && (
+              <article className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-semibold">
+                    <code>{result}</code>
+                  </h2>
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={() => openPanel(result)}
+                  >
+                    Edit
+                  </Button>
+                </div>
+                <p className="text-sm text-muted-foreground">Value</p>
+                {parameters[result] === "" ? (
+                  <p className="text-sm text-muted-foreground">Empty value</p>
+                ) : (
+                  <pre className="text-sm whitespace-pre-wrap wrap-anywhere">
+                    {parameters[result]}
+                  </pre>
+                )}
+              </article>
+            )}
+          </>
+        )}
+      </Card>
       {panel && (
-        <Dialog
+        <EditorSheet
+          returnFocus={returnFocus}
           title={panel.editing ? "Edit parameter" : "Create parameter"}
-          drawer
-          pending={pending}
           onClose={() => setPanel(null)}
         >
-          <form className="form-stack" onSubmit={save}>
-            <Field label="Key">
-              <input
-                value={panel.key}
-                onChange={(event) =>
-                  setPanel({ ...panel, key: event.target.value })
-                }
-                maxLength={256}
-                required
-                readOnly={panel.editing}
-                disabled={pending}
-              />
-            </Field>
-            <Field
-              label="Value"
-              hint="You can leave this empty. Spaces and line breaks are preserved."
-            >
-              <textarea
-                value={panel.value}
-                onChange={(event) =>
-                  setPanel({ ...panel, value: event.target.value })
-                }
-                rows={8}
-                disabled={pending}
-              />
-            </Field>
-            {error && <Feedback type="error">{error}</Feedback>}
-            <div className="actions">
-              <button
-                type="button"
-                onClick={() => setPanel(null)}
-                disabled={pending}
+          <form onSubmit={save}>
+            <FieldGroup>
+              <FormField label="Key" error={error}>
+                <Input
+                  value={panel.key}
+                  onChange={(event) =>
+                    setPanel({ ...panel, key: event.target.value })
+                  }
+                  maxLength={256}
+                  required
+                  readOnly={panel.editing}
+                />
+              </FormField>
+              <FormField
+                label="Value"
+                hint="You can leave this empty. Spaces and line breaks are preserved."
               >
-                Cancel
-              </button>
-              <button className="primary" type="submit" disabled={pending}>
-                {pending ? "Saving…" : "Save"}
-              </button>
-            </div>
+                <Textarea
+                  value={panel.value}
+                  onChange={(event) =>
+                    setPanel({ ...panel, value: event.target.value })
+                  }
+                  rows={8}
+                />
+              </FormField>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => setPanel(null)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit">Save</Button>
+              </div>
+            </FieldGroup>
           </form>
-        </Dialog>
+        </EditorSheet>
       )}
     </>
   );

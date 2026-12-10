@@ -2,7 +2,7 @@
 
 ## 1. Tổng quan dự án
 
-- Xây console desktop để người học backend .NET đăng nhập và demo các API của INuStore.
+- Xây console responsive để người học backend .NET thực hành. Register gọi API qua Vite proxy. Login và console dùng dữ liệu demo trong trình duyệt.
 - Triển khai theo thứ tự Auth, User, Role, Permission, Application Parameter và Files.
 - Đối chiếu Swagger/OpenAPI và mã nguồn ASP.NET Core để xác nhận route, payload và phân quyền. Backend xác thực bằng JWT Bearer.
 - Viết luồng React dễ theo dõi cho người mới. Khi bàn giao, giải thích ngắn thao tác trên UI gọi API nào.
@@ -31,9 +31,9 @@ npm run format:check
 | Ngôn ngữ và giao diện | JavaScript, JSX, React |
 | Build và package manager | Vite, npm |
 | Điều hướng | React Router Declarative Mode theo Plan 00 |
-| Styling | CSS thuần và utility Tailwind CSS v4, ưu tiên phần tử HTML gốc |
-| UI và thông báo | shadcn/ui xuất JSX vào `src/components/ui`. Sonner có `Toaster` chung ở entry point. |
-| State | React state cho từng màn hình, Zustand cho client state cần chia sẻ |
+| Styling | Tailwind CSS v4 với token neutral và font hệ thống trong src/index.css |
+| UI và thông báo | shadcn/ui Radix Nova sinh JSX vào `src/components/ui`. Dùng Lucide và Toaster Sonner chung. |
+| State | React state cho form và hộp thoại, Zustand cho dữ liệu demo dùng chung, URL cho phân trang Users |
 | API | Axios qua lớp gọi API chung `src/lib/api.js`. Dùng client sinh từ OpenAPI sau khi công cụ được duyệt. |
 | Cache dữ liệu API | TanStack Query với client dùng chung trong `src/lib/queryClient.js` |
 | Form | Register dùng React Hook Form, Zod và validation từ backend. Các form demo dùng HTML constraint validation. |
@@ -49,7 +49,7 @@ Tạo thư mục khi có tính năng đầu tiên cần dùng.
 ```text
 src/
 ├── main.jsx         # Khởi động React và router
-├── App.jsx          # Khai báo route
+├── routes.jsx       # Khai báo route
 ├── index.css        # Kiểu chữ, bố cục và trạng thái dùng chung
 ├── layout/          # Khung console, sidebar và thanh tài khoản
 ├── components/      # Component dùng chung như RequestPanel
@@ -68,7 +68,7 @@ plaining/            # Kế hoạch theo phase, giữ nguyên tên thư mục
 - Đặt tên component theo `PascalCase`, ví dụ `LoginPage.jsx`. Đặt tên hàm và biến theo `camelCase`, ví dụ `submitLogin`.
 - Tách component theo trách nhiệm, ví dụ tách `RequestPanel` khỏi khung console. Giữ các phần nhỏ chỉ dùng một lần cạnh màn hình.
 - Tách custom hook khi cần tái sử dụng logic có state hoặc effect. Đặt tên bắt đầu bằng `use` và đặt hook cạnh tính năng đang dùng.
-- Tạo store Zustand bằng `create` trong file JavaScript cạnh tính năng cần chia sẻ state. Dùng selector để đọc đúng state hoặc action component cần.
+- Dùng selector đọc dữ liệu và action từ store bộ nhớ `src/layout/demoStore.js`. Cập nhật dữ liệu theo cách bất biến. Reset phiên, dữ liệu và kết quả demo khi đăng xuất.
 - Dùng `@/` để import từ `src/` thay cho đường dẫn đi lên bằng `../`. Dùng `./` cho file cùng thư mục.
 - Thể hiện riêng trạng thái đang tải, rỗng, thành công và lỗi khi màn hình gọi API. Cho phép thử lại khi thao tác có thể gửi lại an toàn.
 - Kiểm tra dữ liệu trước khi đọc thuộc tính từ phản hồi API. Dùng kiểu cụ thể khi bổ sung JSDoc hoặc công cụ kiểm tra kiểu.
@@ -78,21 +78,21 @@ plaining/            # Kế hoạch theo phase, giữ nguyên tên thư mục
 - Gọi API qua client đã sinh khi client có mặt. Dùng `apiRequest` từ `@/lib/api.js` cho các request JSON viết tay. Xử lý lỗi HTTP và `Result` trong interceptor Axios của lớp này.
 - Dùng TanStack Query để quản lý cache dữ liệu API dùng chung. `queryFn` gọi API qua client của dự án.
 - Lấy contract từ OpenAPI và DTO backend khi cần đối chiếu. Dùng contract sinh tự động khi có generator.
-- Tập trung quản lý phiên và gắn `Authorization: Bearer` tại một chỗ. Giữ access token trong React state theo Phase 02. Đăng xuất và tải lại trang kết thúc phiên cục bộ.
+- Login chấp nhận tài khoản demo và mật khẩu mẫu. Quyền Admin và Manager ở console dùng dữ liệu phiên demo. Nếu triển khai xác thực thật, tập trung quản lý phiên và gắn `Authorization: Bearer` ở lớp gọi API.
 - Bổ sung refresh và revoke trong lớp quản lý phiên khi luồng đó được duyệt. Xử lý `401` là lỗi xác thực hoặc phiên và `403` là thiếu quyền.
 - Gọi URL tương đối `/api/...` từ UI. Đọc địa chỉ backend từ biến môi trường trong cấu hình proxy Vite. Ghi tên biến trong README khi triển khai.
 - Che mật khẩu, access token và refresh token trước khi lưu hoặc hiển thị request/response trong panel.
 
 ## 7. UI và form
 
-- Tìm component hiện có trước khi tạo mới. Ưu tiên HTML gốc, nhãn trường hiển thị và focus rõ khi dùng bàn phím.
+- Dùng component shadcn/ui đã có cho sidebar, bảng, tab, form và hộp thoại. Giữ nhãn trường hiển thị, bảng cuộn ngang khi hẹp và trả focus về nút mở khi đóng hộp thoại.
 - Áp dụng ràng buộc đầu vào theo DTO và validator backend. Đặt schema Zod cạnh form trong file riêng. Đưa lỗi API về trường tương ứng khi xác định được.
 - Khai báo schema cho từng form sau khi chủ dự án duyệt công cụ schema validation. Giữ quy tắc kiểm tra ở một chỗ cho mỗi form.
 - Khóa gửi lặp khi request đang chạy. Giữ dữ liệu có thể sửa lại khi form báo lỗi.
 
 ## 8. Testing
 
-- Kiểm tra luồng thành công và lỗi liên quan mỗi khi sửa route guard, form, xử lý phiên hoặc ánh xạ lỗi API.
+- Kiểm tra Register thành công và lỗi tại trường qua Vite proxy với backend mô phỏng. Kiểm tra quyền, CRUD và upload demo khi backend tắt.
 - Dùng checklist trong plan và kiểm tra trên trình duyệt khi chưa có test runner. Ghi rõ kết quả thực tế và phụ thuộc cần có.
 - Khi đã có test runner và được chủ dự án cho phép sửa test, viết test hồi quy cho lỗi được sửa và test hành vi chính cho thay đổi auth, form hoặc phân quyền. Đặt test cạnh tính năng theo quy ước đã chốt.
 

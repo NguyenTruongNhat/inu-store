@@ -1,102 +1,92 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Field } from "@/components/PreviewUI.jsx";
-import { requestPreview, waitForPreview } from "@/layout/demoData.js";
+import FormField from "@/components/FormField.jsx";
+import { Input } from "@/components/ui/input";
+import { requestPreview } from "@/layout/demoData.js";
+import { useDemoStore } from "@/layout/demoStore.js";
 import AuthLayout from "./AuthLayout.jsx";
 
-export default function LoginPage({ onLogin }) {
+export default function LoginPage() {
+  const signIn = useDemoStore((state) => state.signIn);
   const location = useLocation();
   const navigate = useNavigate();
   const returnTo = location.state?.returnTo ?? "/";
   const [name, setName] = useState(location.state?.name ?? "demo.admin");
-  const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [preview, setPreview] = useState(location.state?.preview);
-  const passwordRef = useRef(null);
 
-  async function submit(event, scenario) {
+  function submit(event) {
     event.preventDefault();
-    if (pending) return;
-    setPending(true);
-    setError("");
-    await waitForPreview();
-    setPending(false);
-    if (scenario !== "normal" || !name.trim()) {
-      const message =
-        scenario === "connection"
-          ? "Simulated connection error. Please try again."
-          : "The username or password is incorrect.";
-      setError(message);
-      setPreview(
-        requestPreview(
-          "POST",
-          "/api/v1/Auth/Login",
-          scenario === "connection" ? 503 : 401,
-          message,
-        ),
-      );
-      passwordRef.current.focus();
+    const username = name.trim();
+    if (!username) {
+      setError("Enter a username.");
+      event.currentTarget.elements.username.focus();
       return;
     }
     const role =
-      name.trim().toLowerCase() === "demo.manager" ? "Manager" : "Admin";
-    onLogin({ name: name.trim(), role });
-    navigate(returnTo, {
-      replace: true,
-      state: {
-        authPreview: requestPreview("POST", "/api/v1/Auth/Login", 200, {
-          accessToken: "••••••••",
-          refreshToken: "••••••••",
+      username.toLowerCase() === "demo.manager" ? "Manager" : "Admin";
+    const { pathname, search } = new URL(returnTo, window.location.origin);
+    signIn(
+      { name: username, role },
+      {
+        path: pathname + search,
+        ...requestPreview("POST", "/api/v1/Auth/Login", 200, {
+          userName: username,
+          role,
         }),
       },
-    });
+    );
+    navigate(returnTo, { replace: true });
   }
 
   return (
     <AuthLayout
       title="Sign in"
       description="Sign in to the console with a demo account."
+      demo
       alternate={
-        <>
+        <p>
           New here?{" "}
-          <Link to="/register" state={{ returnTo }}>
+          <Link
+            className="font-medium text-foreground underline underline-offset-4"
+            to="/register"
+            state={{ returnTo }}
+          >
             Register
           </Link>
-        </>
+        </p>
       }
       onSubmit={submit}
-      pending={pending}
-      busyLabel="Signing in…"
-      notice={location.state?.notice}
-      error={error}
-      preview={preview}
+      preview={location.state?.preview}
     >
-      <Field
+      <FormField
         id="username"
         label="Username"
         hint="Use demo.admin or demo.manager to switch roles."
+        error={error}
       >
-        <input
+        <Input
           name="username"
           autoComplete="username"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            setError("");
+          }}
           required
         />
-      </Field>
-      <Field
+      </FormField>
+      <FormField
         id="password"
         label="Password"
         hint="Enter any password for the demo session."
       >
-        <input
-          ref={passwordRef}
+        <Input
           name="password"
           type="password"
           autoComplete="current-password"
           required
         />
-      </Field>
+      </FormField>
     </AuthLayout>
   );
 }

@@ -90,8 +90,6 @@ export const initialParameters = {
 };
 
 export const demoFileId = "f14e17cc-1787-4a66-88a2-31cff4067511";
-export const waitForPreview = () =>
-  new Promise((resolve) => setTimeout(resolve, 420));
 
 export function requestPreview(method, route, status, value) {
   return {

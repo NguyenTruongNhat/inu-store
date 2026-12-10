@@ -1,30 +1,37 @@
-import { useId, useState } from "react";
+import { useDemoStore } from "@/layout/demoStore.js";
+import { ArrowUpRight } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { useOutletContext } from "react-router";
-import {
-  Feedback,
-  Field,
-  PageHeading,
-  ReadState,
-  TabBar,
-} from "@/components/PreviewUI.jsx";
-import { demoFileId, waitForPreview } from "@/layout/demoData.js";
+import { toast } from "sonner";
+import { PageHeading } from "@/components/ConsolePage.jsx";
+import FormField from "@/components/FormField.jsx";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FieldGroup } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { demoFileId } from "@/layout/demoData.js";
 
-const tabs = [
-  { id: "direct", name: "Direct Upload" },
-  { id: "presigned", name: "Presigned URL" },
-  { id: "multipart", name: "Multipart Upload" },
+const modes = [
+  { id: "direct", label: "Direct Upload", steps: ["Upload"] },
+  {
+    id: "presigned",
+    label: "Presigned URL",
+    steps: ["Get upload URL", "Upload to S3", "Confirm upload"],
+    guide: "https://localhost:7005/upload-test",
+  },
+  {
+    id: "multipart",
+    label: "Multipart Upload",
+    steps: ["Start upload session", "Upload parts", "Complete upload"],
+    guide: "https://localhost:7005/multipart-upload-test",
+  },
 ];
-
-const guideLinks = {
-  presigned: "https://localhost:7005/upload-test",
-  multipart: "https://localhost:7005/multipart-upload-test",
-};
-const stages = {
-  direct: ["Upload"],
-  presigned: ["Get upload URL", "Upload to S3", "Confirm upload"],
-  multipart: ["Start upload session", "Upload parts", "Complete upload"],
-};
 const filePrefix = "/api/v1/Files";
+const partSize = 5 * 1024 * 1024;
+const noFile = { name: "", size: 0 };
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -35,54 +42,55 @@ function formatSize(bytes) {
 }
 
 export default function FilesPage() {
-  const { files, setFiles, scenario, retryRead, report } = useOutletContext();
+  const report = useOutletContext();
+  const files = useDemoStore((state) => state.files);
+  const setFiles = useDemoStore((state) => state.setFiles);
   const [tab, setTab] = useState("direct");
-  const [uploading, setUploading] = useState(false);
   const [downloadId, setDownloadId] = useState("");
-  const [downloading, setDownloading] = useState(false);
-  const [downloadResult, setDownloadResult] = useState(null);
+  const [result, setResult] = useState(null);
   const [error, setError] = useState("");
-  const downloadInput = useId();
+  const downloadInput = useRef(null);
 
-  async function download(event) {
+  function findFile(event) {
     event.preventDefault();
-    if (downloading) return;
     const id = downloadId.trim().toLowerCase();
-    setError("");
-    setDownloadResult(null);
+    setResult(null);
     if (!uuidPattern.test(id)) {
       setError("The file ID must be a UUID.");
       return;
     }
-    setDownloading(true);
-    await waitForPreview();
-    setDownloading(false);
+
     const route = filePrefix + "/" + id;
-    if (scenario === "empty" || !Object.hasOwn(files, id)) {
+    if (!Object.hasOwn(files, id)) {
       const message = "No file was found with this ID.";
       setError(message);
       report("GET", route, 404, message);
       return;
     }
+
     const file = files[id];
-    setDownloadResult(file);
+    setError("");
+    setResult({ ...file, id });
     report("GET", route, 200, { fileName: file.name, size: file.size });
   }
 
-  function fillDownloadId(id) {
+  function changeDownloadId(id) {
     setDownloadId(id);
-    setDownloadResult(null);
+    setResult(null);
     setError("");
-    document.getElementById(downloadInput)?.focus();
   }
 
-  function saveSample() {
-    if (!downloadResult) return;
+  function fillDownloadId(id) {
+    changeDownloadId(id);
+    downloadInput.current.focus();
+  }
+
+  function saveSample(downloadedFile) {
     const content =
-      "INuStore — Demo data\nFile: " +
-      downloadResult.name +
+      "INuStore demo\nFile: " +
+      downloadedFile.name +
       "\nID: " +
-      downloadId.trim();
+      downloadedFile.id;
     const url = URL.createObjectURL(
       new Blob([content], { type: "text/plain;charset=utf-8" }),
     );
@@ -91,382 +99,271 @@ export default function FilesPage() {
     link.download = "inustore-demo.txt";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success("Sample file downloaded.");
   }
 
   return (
     <>
       <PageHeading
         title="Files"
-        description="Try three upload methods and download files by ID."
+        description="Try three demo upload methods and find a file by ID."
       />
-      <ReadState state={scenario} onRetry={retryRead}>
-        <section className="surface">
-          <TabBar
-            panelId="upload-panel"
-            label="Upload method"
-            items={tabs}
-            active={tab}
-            onChange={setTab}
-            locked={uploading}
-          />
-          <UploadPanel
-            key={tab}
-            mode={tab}
-            locked={uploading}
-            setLocked={setUploading}
-            scenario={scenario}
-            report={report}
-            onResult={(id, file) =>
-              setFiles((current) => ({ ...current, [id]: file }))
-            }
-            fillDownloadId={fillDownloadId}
-          />
-        </section>
-        <section className="surface section-pad download-section">
-          <h2>Download by ID</h2>
-          <form className="filter-bar" onSubmit={download}>
-            <Field id={downloadInput} label="File ID" error={error}>
-              <input
-                placeholder="File UUID"
-                value={downloadId}
-                required
-                disabled={downloading}
-                onChange={(event) => {
-                  setDownloadId(event.target.value);
-                  setError("");
-                  setDownloadResult(null);
-                }}
+      <Card>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList
+            variant="line"
+            aria-label="Upload method"
+            className="mx-4 h-auto max-w-[calc(100%-2rem)] flex-wrap justify-start"
+          >
+            {modes.map(({ id, label }) => (
+              <TabsTrigger key={id} value={id}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {modes.map((mode) => (
+            <TabsContent key={mode.id} value={mode.id} className="p-4 pb-0">
+              <UploadPanel
+                mode={mode}
+                report={report}
+                onResult={(id, file) =>
+                  setFiles((current) => ({ ...current, [id]: file }))
+                }
+                fillDownloadId={fillDownloadId}
               />
-            </Field>
-            <button className="primary" type="submit" disabled={downloading}>
-              {downloading ? "Searching…" : "Download"}
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDownloadId(demoFileId)}
-              disabled={downloading}
-            >
-              Use sample ID
-            </button>
+            </TabsContent>
+          ))}
+        </Tabs>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Download by ID</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <form onSubmit={findFile}>
+            <FieldGroup className="max-w-lg gap-3">
+              <FormField label="File ID" error={error}>
+                <Input
+                  ref={downloadInput}
+                  placeholder="File UUID"
+                  value={downloadId}
+                  required
+                  onChange={(event) => changeDownloadId(event.target.value)}
+                />
+              </FormField>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit">Download</Button>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => fillDownloadId(demoFileId)}
+                >
+                  Use sample ID
+                </Button>
+              </div>
+            </FieldGroup>
           </form>
-          {downloadResult && (
-            <div className="section-heading sample-result">
-              <Feedback type="success">
-                Found {downloadResult.name} · {formatSize(downloadResult.size)}
-              </Feedback>
-              <button type="button" onClick={saveSample}>
+          {result && (
+            <div className="flex flex-wrap items-center gap-3 border-t pt-3">
+              <p role="status" className="text-sm">
+                Found {result.name} · {formatSize(result.size)}
+              </p>
+              <Button variant="outline" onClick={() => saveSample(result)}>
                 Save sample file
-              </button>
+              </Button>
             </div>
           )}
-        </section>
-      </ReadState>
+        </CardContent>
+      </Card>
     </>
   );
 }
 
-function UploadPanel({
-  mode,
-  locked,
-  setLocked,
-  scenario,
-  report,
-  onResult,
-  fillDownloadId,
-}) {
-  const [fileInput, setFileInput] = useState(0);
-  const [file, setFile] = useState(null);
+function UploadPanel({ mode, report, onResult, fillDownloadId }) {
+  const [file, setFile] = useState(noFile);
   const [stage, setStage] = useState(0);
   const [sessionId, setSessionId] = useState("");
-  const [parts, setParts] = useState([]);
+  const [completedParts, setCompletedParts] = useState(0);
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [failedOnce, setFailedOnce] = useState(false);
-  const resultInput = useId();
-  const multipart = mode === "multipart";
-  const presigned = mode === "presigned";
-  const steps = stages[mode];
-  const completed = parts.filter((part) => part === "success").length;
-  const failedIndex = parts.indexOf("error");
-  const nextPart = failedIndex >= 0 ? failedIndex : parts.indexOf("waiting");
+  const fileInput = useRef(null);
+  const resultInput = useRef(null);
+  const progressLabel = useId();
+
+  const multipart = mode.id === "multipart";
+  const sessionRoute = filePrefix + "/multipart-uploads";
+  const partCount = Math.ceil(file.size / partSize);
 
   function reset(nextFile) {
-    setFile(nextFile);
+    setFile(nextFile ? { name: nextFile.name, size: nextFile.size } : noFile);
     setStage(0);
     setSessionId("");
-    setParts([]);
+    setCompletedParts(0);
     setResult("");
     setError("");
-    setNotice("");
-    setCopied(false);
-    setFailedOnce(false);
   }
 
-  function finish(id, route, data) {
-    onResult(id, data);
-    report("POST", route, 200, { id, fileName: data.name, size: data.size });
+  function finish(id, route, uploadedFile) {
+    const metadata = { name: uploadedFile.name, size: uploadedFile.size };
+    onResult(id, metadata);
+    report("POST", route, 200, { id, fileName: file.name, size: file.size });
     setResult(id);
-    setStage(steps.length);
+    setStage(mode.steps.length);
+    toast.success("Demo upload complete.");
   }
 
-  function showFailure(method, route, message) {
-    setFailedOnce(true);
-    setError(message);
-    report(method, route, 503, message);
-  }
+  function advance() {
+    if (mode.id === "direct") {
+      finish(crypto.randomUUID(), filePrefix + "/buffered", file);
+      return;
+    }
 
-  async function advance() {
-    if (!file || locked || result) return;
-    const metadata = { name: file.name, size: file.size };
-    setLocked(true);
-    setError("");
-    setNotice("");
-    const id = sessionId || crypto.randomUUID();
-    const shouldFail = scenario === "upload-error" && !failedOnce;
-    const partRoute = filePrefix + "/multipart-uploads/" + id + "/parts";
-    if (multipart && stage === 1 && nextPart >= 0) {
-      setParts((current) =>
-        current.map((part, index) => (index === nextPart ? "uploading" : part)),
-      );
-    }
-    await waitForPreview();
-    setLocked(false);
-
-    if (mode === "direct") {
-      const route = filePrefix + "/buffered";
-      if (shouldFail)
-        showFailure("POST", route, "The simulated upload failed.");
-      else finish(id, route, metadata);
-    }
-    if (presigned && stage === 0) {
-      setSessionId(id);
-      setStage(1);
-      report("POST", filePrefix + "/presigned-upload", 200, {
-        id,
-        uploadUrl: "••••••••",
-      });
-    }
-    if (presigned && stage === 1) {
-      if (shouldFail)
-        showFailure(
-          "PUT",
-          "[S3 URL redacted]",
-          "The S3 upload failed. Retry this step.",
-        );
-      else {
-        setStage(2);
-        report("PUT", "[S3 URL redacted]", 200, null);
-      }
-    }
-    if (presigned && stage === 2)
-      finish(id, filePrefix + "/" + id + "/complete-upload", metadata);
-    if (multipart && stage === 0) {
-      const partSize = 5 * 1024 * 1024;
-      const partCount = Math.ceil(file.size / partSize);
-      if (partCount === 0 || partCount > 128) {
+    if (stage === 0) {
+      if (multipart && (partCount < 1 || partCount > 128)) {
         const message = "Choose a file between 1 byte and 640 MiB.";
         setError(message);
-        report("POST", filePrefix + "/multipart-uploads", 400, message);
+        report("POST", sessionRoute, 400, message);
         return;
       }
+      const id = crypto.randomUUID();
       setSessionId(id);
-      setParts(Array(partCount).fill("waiting"));
       setStage(1);
-      report("POST", filePrefix + "/multipart-uploads", 200, {
-        id,
-        partSize,
-        partCount,
-      });
-    }
-    if (multipart && stage === 1 && nextPart >= 0) {
-      setParts((current) =>
-        current.map((part, index) =>
-          index === nextPart ? (shouldFail ? "error" : "success") : part,
-        ),
-      );
-      if (shouldFail)
-        showFailure(
-          "PUT",
-          "[S3 URL redacted]",
-          "Part " + (nextPart + 1) + " failed to upload. Retry this part.",
-        );
-      else {
-        report("POST", partRoute, 200, {
-          partNumber: nextPart + 1,
-          uploadUrl: "••••••••",
+      if (multipart) {
+        report("POST", sessionRoute, 200, { id, partSize, partCount });
+      } else {
+        report("POST", filePrefix + "/presigned-upload", 200, {
+          id,
+          uploadUrl: "[redacted]",
         });
-        if (completed + 1 === parts.length) setStage(2);
       }
+      return;
     }
-    if (multipart && stage === 2)
-      finish(
-        id,
-        filePrefix + "/multipart-uploads/" + id + "/complete",
-        metadata,
-      );
-  }
 
-  async function cancelUpload() {
-    if (locked) return;
-    setLocked(true);
-    await waitForPreview();
-    report("DELETE", filePrefix + "/multipart-uploads/" + sessionId, 204);
-    reset(file);
-    setNotice("The demo multipart session was canceled.");
-    setLocked(false);
+    if (stage === 1) {
+      if (multipart) {
+        const partNumber = completedParts + 1;
+        setCompletedParts(partNumber);
+        report("POST", sessionRoute + "/" + sessionId + "/parts", 200, {
+          partNumber,
+          uploadUrl: "[redacted]",
+        });
+        if (partNumber === partCount) setStage(2);
+      } else {
+        report("PUT", "[S3 URL redacted]", 200, null);
+        setStage(2);
+      }
+      return;
+    }
+
+    const route = multipart
+      ? sessionRoute + "/" + sessionId + "/complete"
+      : filePrefix + "/" + sessionId + "/complete-upload";
+    finish(sessionId, route, file);
   }
 
   async function copyId() {
     try {
       await navigator.clipboard.writeText(result);
-      setCopied(true);
+      toast.success("File ID copied.");
     } catch {
-      const input = document.getElementById(resultInput);
-      input?.focus();
-      input?.select();
+      resultInput.current?.select();
+      resultInput.current?.focus();
     }
   }
 
-  const labels = {
-    waiting: "Pending",
-    uploading: "Uploading",
-    success: "Uploaded",
-    error: "Failed",
-  };
-  const buttonLabel =
-    multipart && stage === 1 && nextPart >= 0
-      ? (failedIndex >= 0 ? "Retry part " : "Upload part ") + (nextPart + 1)
-      : error && mode === "direct"
-        ? "Retry upload"
-        : error && presigned
-          ? "Retry S3 upload"
-          : steps[stage];
-
   return (
-    <div
-      className="section-pad form-stack"
-      id="upload-panel"
-      role="tabpanel"
-      aria-labelledby={"upload-panel-" + mode}
-      aria-busy={locked}
-    >
-      {guideLinks[mode] && (
-        <a
-          className="external-link"
-          href={guideLinks[mode]}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Open development demo ↗
-        </a>
+    <FieldGroup className="gap-4">
+      {mode.guide && (
+        <Button asChild variant="link" className="w-fit px-0">
+          <a href={mode.guide} target="_blank" rel="noreferrer">
+            Open development demo{" "}
+            <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
+          </a>
+        </Button>
       )}
-      <Field label="Choose file">
-        <input
-          key={fileInput}
+      <FormField label="Choose file" error={error}>
+        <Input
+          ref={fileInput}
           type="file"
-          disabled={locked || (multipart && Boolean(sessionId) && !result)}
+          disabled={multipart && Boolean(sessionId) && !result}
           onChange={(event) => reset(event.target.files?.[0] ?? null)}
         />
-      </Field>
-      {file && (
-        <div className="selected-file">
-          <div>
-            <strong>{file.name}</strong>
-            <span className="hint">{formatSize(file.size)}</span>
-          </div>
-          <button
-            type="button"
-            disabled={locked || (multipart && Boolean(sessionId) && !result)}
+      </FormField>
+      {file !== noFile && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+          <span className="wrap-anywhere">
+            <strong>{file.name}</strong> · {formatSize(file.size)}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={multipart && Boolean(sessionId) && !result}
             onClick={() => {
-              setFileInput((key) => key + 1);
+              fileInput.current.value = "";
               reset(null);
+              fileInput.current.focus();
             }}
           >
             Remove file
-          </button>
+          </Button>
         </div>
       )}
-      {mode !== "direct" && (
-        <ol className="steps">
-          {steps.map((step, index) => (
-            <li
-              key={step}
-              aria-current={index === stage ? "step" : undefined}
-              className={index < stage ? "step-done" : ""}
-            >
-              <span>{index + 1}</span>
-              {step}
-              {index < stage && <small>Done</small>}
+      {mode.steps.length > 1 && (
+        <ol className="flex flex-wrap gap-2">
+          {mode.steps.map((step, index) => (
+            <li key={step} aria-current={index === stage ? "step" : undefined}>
+              <Badge variant={index === stage ? "default" : "outline"}>
+                {index + 1}. {step}
+                {index < stage && " · Done"}
+              </Badge>
             </li>
           ))}
         </ol>
       )}
-      {multipart && parts.length > 0 && (
-        <div className="form-stack">
-          <label htmlFor="parts-progress">
-            Uploaded {completed} of {parts.length} parts
-          </label>
-          <progress id="parts-progress" value={completed} max={parts.length} />
-          <ol className="parts-list">
-            {parts.map((part, index) => (
-              <li key={index}>
-                Part {index + 1} <span className="pill">{labels[part]}</span>
-              </li>
-            ))}
-          </ol>
+      {multipart && sessionId && (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm" id={progressLabel}>
+            Uploaded {completedParts} of {partCount} parts
+          </p>
+          <Progress
+            aria-labelledby={progressLabel}
+            value={(100 * completedParts) / partCount}
+          />
         </div>
       )}
-      {error && <Feedback type="error">{error}</Feedback>}
-      {notice && <Feedback>{notice}</Feedback>}
-      {!result && (
-        <div className="actions">
-          <button
-            className="primary"
-            type="button"
-            disabled={!file || locked}
-            onClick={advance}
-          >
-            {locked ? "Processing…" : buttonLabel}
-          </button>
+      {result ? (
+        <>
+          <FormField label="Uploaded file ID">
+            <Input ref={resultInput} readOnly value={result} />
+          </FormField>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={copyId}>
+              Copy ID
+            </Button>
+            <Button onClick={() => fillDownloadId(result)}>Use this ID</Button>
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={file === noFile} onClick={advance}>
+            {multipart && stage === 1
+              ? "Upload part " + (completedParts + 1)
+              : mode.steps[stage]}
+          </Button>
           {multipart && sessionId && (
-            <button
-              className="danger-outline"
-              type="button"
-              disabled={locked}
-              onClick={cancelUpload}
+            <Button
+              variant="outline"
+              onClick={() => {
+                report("DELETE", sessionRoute + "/" + sessionId, 204);
+                reset(file);
+                toast.success("Multipart session canceled.");
+              }}
             >
               Cancel session
-            </button>
+            </Button>
           )}
         </div>
       )}
-      {result && (
-        <div className="upload-result form-stack">
-          <Feedback type="success">The demo upload succeeded.</Feedback>
-          <Field id={resultInput} label="Uploaded file ID">
-            <input readOnly value={result} />
-          </Field>
-          <div className="actions">
-            <button type="button" onClick={copyId}>
-              Copy ID
-            </button>
-            <button
-              className="primary"
-              type="button"
-              onClick={() => fillDownloadId(result)}
-            >
-              Use this ID
-            </button>
-          </div>
-          {copied && (
-            <p role="status" className="hint">
-              ID copied.
-            </p>
-          )}
-        </div>
-      )}
-    </div>
+    </FieldGroup>
   );
 }

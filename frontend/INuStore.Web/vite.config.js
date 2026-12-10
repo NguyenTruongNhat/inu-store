@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
-        "/api": {
+        "^/api/": {
           target: API_PROXY_TARGET,
           changeOrigin: true,
         },

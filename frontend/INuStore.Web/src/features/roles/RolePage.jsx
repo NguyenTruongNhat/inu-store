@@ -1,44 +1,49 @@
-import { useState } from "react";
+import { useDemoStore } from "@/layout/demoStore.js";
+import { toast } from "sonner";
+import { PageHeading, EmptyState } from "@/components/ConsolePage.jsx";
+import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
+import FormField from "@/components/FormField.jsx";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  FieldGroup,
+  FieldSet,
+  FieldLegend,
+  Field,
+  FieldLabel,
+} from "@/components/ui/field";
+import { useRef, useState } from "react";
 import { useOutletContext } from "react-router";
 import {
   CatalogDetails,
   CatalogEditor,
   CatalogTable,
 } from "@/components/CatalogUI.jsx";
-import {
-  Confirm,
-  Dialog,
-  Feedback,
-  Field,
-  PageHeading,
-  ReadState,
-} from "@/components/PreviewUI.jsx";
-import { waitForPreview } from "@/layout/demoData.js";
+
+const closedPanel = { mode: null, id: null };
 
 export default function RolePage() {
-  const {
-    account,
-    scenario,
-    retryRead,
-    takeWriteFailure,
-    roles,
-    setRoles,
-    users,
-    permissions,
-    report,
-  } = useOutletContext();
-  const [panel, setPanel] = useState(null);
+  const report = useOutletContext();
+  const account = useDemoStore((state) => state.account);
+  const roles = useDemoStore((state) => state.roles);
+  const setRoles = useDemoStore((state) => state.setRoles);
+  const users = useDemoStore((state) => state.users);
+  const permissions = useDemoStore((state) => state.permissions);
+  const returnFocus = useRef(null);
+  const [panel, setPanel] = useState(closedPanel);
   const [lookup, setLookup] = useState("");
   const [foundId, setFoundId] = useState(null);
   const [lookupError, setLookupError] = useState("");
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [selection, setSelection] = useState([]);
   const admin = account.role === "Admin";
-  const entries = scenario === "empty" ? [] : roles;
-  const entry = roles.find((item) => item.id === panel?.id);
-  const found = entries.find((item) => item.id === foundId);
+  const panelId = panel.id;
+  const entry = roles.find((item) => item.id === panelId);
+  const found = roles.find((item) => item.id === foundId);
 
   function show(mode, role) {
     setPanel({ mode, id: role?.id });
@@ -46,15 +51,11 @@ export default function RolePage() {
     setSelection([]);
   }
 
-  async function search(event) {
+  function search(event) {
     event.preventDefault();
-    if (pending) return;
-    setPending(true);
     setLookupError("");
     const id = Number(lookup);
-    await waitForPreview();
-    setPending(false);
-    const role = entries.find((item) => item.id === id);
+    const role = roles.find((item) => item.id === id);
     setFoundId(role?.id ?? null);
     const route = "/api/v1/Role/GetRoleById?roleId=" + id;
     if (!role) {
@@ -66,8 +67,7 @@ export default function RolePage() {
     report("GET", route, 200, { role: { roleId: id, name, description } });
   }
 
-  async function save(data) {
-    if (pending) return;
+  function save(data) {
     const { mode } = panel;
     const deleting = mode === "delete";
     const creating = mode === "create";
@@ -94,14 +94,10 @@ export default function RolePage() {
     ) {
       conflict = "A role with this name already exists.";
     }
-    setPending(true);
     setError("");
-    await waitForPreview();
-    setPending(false);
-    if (conflict || takeWriteFailure()) {
-      const message = conflict || "The simulated save failed.";
-      setError(message);
-      report(method, route, conflict ? 409 : 500, message);
+    if (conflict) {
+      setError(conflict);
+      report(method, route, 409, conflict);
       return;
     }
     const id = entry?.id ?? Math.max(0, ...roles.map((item) => item.id)) + 1;
@@ -113,33 +109,24 @@ export default function RolePage() {
       );
     });
     if (deleting && foundId === id) setFoundId(null);
-    setNotice(
+    toast.success(
       deleting
         ? "Deleted role " + entry.name + "."
         : "Saved role " + data.name + " · ID " + id + ".",
     );
     report(method, route, 200, null);
-    setPanel(null);
+    setPanel(closedPanel);
   }
 
-  async function changePermissions(remove) {
-    if (pending || selection.length === 0) return;
+  function changePermissions(remove) {
+    if (selection.length === 0) return;
     const route =
       "/api/v1/Role/" +
       entry.id +
       "/permissions" +
       (remove ? "/" + selection[0] : "");
     const method = remove ? "DELETE" : "PATCH";
-    setPending(true);
     setError("");
-    await waitForPreview();
-    setPending(false);
-    if (takeWriteFailure()) {
-      const message = "The simulated permission update failed.";
-      setError(message);
-      report(method, route, 500, message);
-      return;
-    }
     setRoles((current) =>
       current.map((role) =>
         role.id === entry.id
@@ -155,7 +142,7 @@ export default function RolePage() {
     const names = permissions
       .filter((item) => selection.includes(item.id))
       .map((item) => item.name + " (#" + item.id + ")");
-    setNotice(
+    toast.success(
       (remove ? "Removed " : "Assigned ") +
         names.join(", ") +
         (remove ? " from " : " to ") +
@@ -163,7 +150,7 @@ export default function RolePage() {
         ".",
     );
     report(method, route, 200, null);
-    setPanel(null);
+    setPanel(closedPanel);
   }
 
   return (
@@ -171,105 +158,103 @@ export default function RolePage() {
       <PageHeading
         title="Roles"
         description="Manage roles and assign or remove permissions."
-        action={
-          scenario !== "forbidden" && (
-            <button className="primary" onClick={() => show("create")}>
-              Create role
-            </button>
-          )
-        }
+        action={<Button onClick={() => show("create")}>Create role</Button>}
       />
-      {notice && <Feedback type="success">{notice}</Feedback>}
-      <section className="surface">
-        <ReadState state={scenario} onRetry={retryRead}>
-          {admin ? (
-            <>
-              <div className="section-heading section-pad">
-                <h2>Role list</h2>
-                <span className="pill">{entries.length} roles</span>
-              </div>
-              {entries.length ? (
-                <CatalogTable
-                  entries={entries}
-                  onSelect={(role) => show("view", role)}
-                />
-              ) : (
-                <Feedback>No roles to display.</Feedback>
-              )}
-            </>
-          ) : (
-            <div className="section-pad form-stack">
-              <h2>Search by ID</h2>
-              <form className="filter-bar" onSubmit={search}>
-                <Field label="Role ID" hint="Try ID 1, 2, or 3.">
-                  <input
-                    type="number"
-                    min={1}
-                    step={1}
-                    value={lookup}
-                    disabled={pending}
-                    required
-                    onChange={(event) => setLookup(event.target.value)}
-                  />
-                </Field>
-                <button className="primary" type="submit" disabled={pending}>
-                  {pending ? "Searching…" : "Search"}
-                </button>
-              </form>
-              {lookupError && <Feedback type="error">{lookupError}</Feedback>}
-              {found && (
-                <CatalogTable
-                  entries={[found]}
-                  onSelect={(role) => show("view", role)}
-                />
-              )}
+
+      <Card className="min-w-0">
+        {admin ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4">
+              <h2 className="font-semibold">Role list</h2>
+              <Badge variant="secondary">{roles.length} roles</Badge>
             </div>
-          )}
-        </ReadState>
-      </section>
-      {panel?.mode === "view" && entry && (
-        <Dialog title="Role details" drawer onClose={() => setPanel(null)}>
-          <CatalogDetails entry={entry} />
-          <div className="actions">
-            <button className="primary" onClick={() => show("edit", entry)}>
-              Edit role
-            </button>
-            <button
-              className="danger-outline"
-              onClick={() => show("delete", entry)}
+            {roles.length ? (
+              <CatalogTable
+                entries={roles}
+                onSelect={(role) => show("view", role)}
+              />
+            ) : (
+              <EmptyState>No roles to display.</EmptyState>
+            )}
+          </>
+        ) : (
+          <div className="flex flex-col gap-4 px-4">
+            <h2 className="font-semibold">Search by ID</h2>
+            <form
+              className="flex flex-wrap items-start gap-3 sm:items-center sm:[&_[data-slot=field]]:max-w-sm"
+              onSubmit={search}
             >
+              <FormField
+                label="Role ID"
+                hint="Try ID 1, 2, or 3."
+                error={lookupError}
+              >
+                <Input
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={lookup}
+                  required
+                  onChange={(event) => {
+                    setLookup(event.target.value);
+                    setLookupError("");
+                  }}
+                />
+              </FormField>
+              <Button type="submit">Search</Button>
+            </form>
+
+            {found && (
+              <CatalogTable
+                entries={[found]}
+                onSelect={(role) => show("view", role)}
+              />
+            )}
+          </div>
+        )}
+      </Card>
+      {panel.mode === "view" && entry && (
+        <EditorSheet
+          returnFocus={returnFocus}
+          title="Role details"
+          onClose={() => setPanel(closedPanel)}
+        >
+          <CatalogDetails entry={entry} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={() => show("edit", entry)}>Edit role</Button>
+            <Button variant="destructive" onClick={() => show("delete", entry)}>
               Delete role
-            </button>
+            </Button>
           </div>
           {admin && (
-            <section className="dialog-section">
-              <h3>Manage permissions</h3>
-              <div className="actions">
-                <button onClick={() => show("assign", entry)}>
+            <section className="flex flex-col gap-3 border-t pt-4">
+              <h3 className="font-semibold">Manage permissions</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" onClick={() => show("assign", entry)}>
                   Assign permissions
-                </button>
-                <button onClick={() => show("remove", entry)}>
+                </Button>
+                <Button variant="outline" onClick={() => show("remove", entry)}>
                   Remove permission
-                </button>
+                </Button>
               </div>
             </section>
           )}
-        </Dialog>
+        </EditorSheet>
       )}
-      {(panel?.mode === "create" || panel?.mode === "edit") && (
+      {(panel.mode === "create" || panel.mode === "edit") && (
         <CatalogEditor
+          returnFocus={returnFocus}
           title={panel.mode === "create" ? "Create role" : "Edit role"}
           initial={entry}
-          onClose={() => setPanel(null)}
+          onClose={() => setPanel(closedPanel)}
           onSave={save}
-          pending={pending}
           error={error}
         />
       )}
-      {panel?.mode === "delete" && entry && (
-        <Confirm
+      {panel.mode === "delete" && entry && (
+        <ConfirmAction
+          returnFocus={returnFocus}
           title="Delete role"
-          pending={pending}
           error={error}
           danger
           confirmLabel="Delete role"
@@ -279,112 +264,121 @@ export default function RolePage() {
           <p>
             Delete role <strong>{entry.name}</strong>?
           </p>
-        </Confirm>
+        </ConfirmAction>
       )}
-      {panel?.mode === "assign" && entry && (
-        <Dialog
+      {panel.mode === "assign" && entry && (
+        <EditorSheet
+          returnFocus={returnFocus}
           title="Assign permissions"
-          drawer
-          pending={pending}
           onClose={() => show("view", entry)}
         >
           <form
-            className="form-stack"
             onSubmit={(event) => {
               event.preventDefault();
               changePermissions(false);
             }}
           >
-            <p className="hint">Role · {entry.name}</p>
-            <fieldset className="choices" disabled={pending}>
-              <legend>Select one or more permissions</legend>
-              {permissions.map((item) => (
-                <label key={item.id}>
-                  <input
-                    type="checkbox"
-                    checked={selection.includes(item.id)}
-                    onChange={(event) =>
-                      setSelection(
-                        event.target.checked
-                          ? [...selection, item.id]
-                          : selection.filter((id) => id !== item.id),
-                      )
-                    }
-                  />
-                  {item.name} <span className="hint">#{item.id}</span>
-                </label>
-              ))}
-            </fieldset>
-            {permissions.length === 0 && (
-              <Feedback>No permissions to display.</Feedback>
-            )}
-            {error && <Feedback type="error">{error}</Feedback>}
-            <div className="actions">
-              <button
-                type="button"
-                onClick={() => show("view", entry)}
-                disabled={pending}
-              >
-                Cancel
-              </button>
-              <button
-                className="primary"
-                type="submit"
-                disabled={pending || selection.length === 0}
-              >
-                {pending ? "Saving…" : "Assign permissions"}
-              </button>
-            </div>
+            <FieldGroup>
+              <p className="text-sm text-muted-foreground">
+                Role · {entry.name}
+              </p>
+              <FieldSet>
+                <FieldLegend>Select one or more permissions</FieldLegend>
+                {permissions.map((item) => (
+                  <Field orientation="horizontal" key={item.id}>
+                    <Checkbox
+                      id={"choice-" + item.id}
+                      checked={selection.includes(item.id)}
+                      onCheckedChange={(checked) =>
+                        setSelection(
+                          checked
+                            ? [...selection, item.id]
+                            : selection.filter((id) => id !== item.id),
+                        )
+                      }
+                    />
+                    <FieldLabel htmlFor={"choice-" + item.id}>
+                      {item.name}{" "}
+                      <span className="text-sm text-muted-foreground">
+                        #{item.id}
+                      </span>
+                    </FieldLabel>
+                  </Field>
+                ))}
+              </FieldSet>
+              {permissions.length === 0 && (
+                <EmptyState>No permissions to display.</EmptyState>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => show("view", entry)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={selection.length === 0}>
+                  Assign permissions
+                </Button>
+              </div>
+            </FieldGroup>
           </form>
-        </Dialog>
+        </EditorSheet>
       )}
-      {panel?.mode === "remove" && entry && (
-        <Dialog
+      {panel.mode === "remove" && entry && (
+        <EditorSheet
+          returnFocus={returnFocus}
           title="Remove permission"
-          drawer
           onClose={() => show("view", entry)}
         >
           <form
-            className="form-stack"
             onSubmit={(event) => {
               event.preventDefault();
               setPanel({ mode: "confirm-remove", id: entry.id });
             }}
           >
-            <p className="hint">Role · {entry.name}</p>
-            <Field label="Permission">
-              <select
-                required
-                value={selection[0] ?? ""}
-                onChange={(event) =>
-                  setSelection(
-                    event.target.value ? [Number(event.target.value)] : [],
-                  )
-                }
-              >
-                <option value="">Select a permission</option>
-                {permissions.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} (#{item.id})
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <div className="actions">
-              <button type="button" onClick={() => show("view", entry)}>
-                Cancel
-              </button>
-              <button className="primary" type="submit">
-                Continue
-              </button>
-            </div>
+            <FieldGroup>
+              <p className="text-sm text-muted-foreground">
+                Role · {entry.name}
+              </p>
+              <FormField label="Permission">
+                <NativeSelect
+                  className="w-full"
+                  required
+                  value={selection[0] ?? ""}
+                  onChange={(event) =>
+                    setSelection(
+                      event.target.value ? [Number(event.target.value)] : [],
+                    )
+                  }
+                >
+                  <option value="">Select a permission</option>
+                  {permissions.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name} (#{item.id})
+                    </option>
+                  ))}
+                </NativeSelect>
+              </FormField>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => show("view", entry)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit">Continue</Button>
+              </div>
+            </FieldGroup>
           </form>
-        </Dialog>
+        </EditorSheet>
       )}
-      {panel?.mode === "confirm-remove" && entry && (
-        <Confirm
+      {panel.mode === "confirm-remove" && entry && (
+        <ConfirmAction
+          returnFocus={returnFocus}
           title="Confirm permission removal"
-          pending={pending}
           error={error}
           danger
           confirmLabel="Remove permission"
@@ -402,7 +396,7 @@ export default function RolePage() {
             </strong>{" "}
             from <strong>{entry.name}</strong>?
           </p>
-        </Confirm>
+        </ConfirmAction>
       )}
     </>
   );

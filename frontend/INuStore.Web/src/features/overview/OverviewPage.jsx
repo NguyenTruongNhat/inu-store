@@ -1,57 +1,79 @@
-import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  ArrowUpRight,
+  FolderOpen,
+  KeyRound,
+  Shield,
+  SlidersHorizontal,
+  Users,
+} from "lucide-react";
 import { Link } from "react-router";
+import { PageHeading } from "@/components/ConsolePage.jsx";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
-const demos = [
+const features = [
   {
     to: "/users",
     title: "Users",
-    text: "Browse users by page, load more results, and manage account roles.",
+    text: "Browse accounts and manage user roles.",
+    icon: Users,
   },
   {
     to: "/roles",
     title: "Roles",
-    text: "Create roles and assign or remove permissions.",
+    text: "Manage roles and their permissions.",
+    icon: Shield,
   },
   {
     to: "/permissions",
     title: "Permissions",
-    text: "Find and edit permissions.",
+    text: "Find and edit application permissions.",
+    icon: KeyRound,
   },
   {
     to: "/parameters",
     title: "Parameters",
-    text: "Find settings by key and update their values.",
+    text: "Look up settings and update their values.",
+    icon: SlidersHorizontal,
   },
   {
     to: "/files",
     title: "Files",
     text: "Try direct, presigned URL, and multipart uploads.",
-  },
-  {
-    to: "/api-lab",
-    title: "API Lab",
-    text: "View a sample request and JSON response.",
+    icon: FolderOpen,
   },
 ];
 
 export default function OverviewPage() {
   return (
     <>
-      <header className="overview-banner">
-        <h1>Overview</h1>
-        <p>Manage users, permissions, and file uploads with demo data.</p>
-        <Link className="button-link" to="/users">
-          View users <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
-        </Link>
-      </header>
-      <nav className="demo-grid" aria-label="Features">
-        {demos.map(({ to, title, text }) => (
-          <Link className="demo-card" key={to} to={to}>
-            <h2>
-              {title} <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
-            </h2>
-            <p>{text}</p>
+      <PageHeading
+        title="Overview"
+        description="Explore the INuStore console with demo data."
+      />
+      <nav
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        aria-label="Features"
+      >
+        {features.map(({ to, title, text, icon: Icon }) => (
+          <Link className="group rounded-xl" key={to} to={to}>
+            <Card className="h-full transition-colors group-hover:bg-accent">
+              <CardHeader className="gap-2">
+                <div className="mb-1 flex items-start justify-between">
+                  <Icon className="size-5" aria-hidden="true" />
+                  <ArrowUpRight
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </div>
+                <CardTitle>{title}</CardTitle>
+                <CardDescription>{text}</CardDescription>
+              </CardHeader>
+            </Card>
           </Link>
         ))}
       </nav>

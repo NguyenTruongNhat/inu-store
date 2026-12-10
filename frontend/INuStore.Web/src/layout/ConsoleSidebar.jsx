@@ -1,93 +1,91 @@
 import {
-  faFolderOpen,
-  faKey,
-  faShieldHalved,
-  faSliders,
-  faTableCellsLarge,
-  faTerminal,
-  faUsers,
-} from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+  FolderOpen,
+  KeyRound,
+  LayoutDashboard,
+  Package,
+  Shield,
+  SlidersHorizontal,
+  Users,
+} from "lucide-react";
+import { useSidebar } from "@/hooks/use-sidebar";
 import { NavLink } from "react-router";
-
-const overview = {
-  path: "/",
-  title: "Overview",
-  icon: faTableCellsLarge,
-};
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
 
 const groups = [
+  { items: [{ path: "/", title: "Overview", icon: LayoutDashboard }] },
   {
     title: "Administration",
     items: [
-      {
-        path: "/users",
-        title: "Users",
-        icon: faUsers,
-      },
-      {
-        path: "/roles",
-        title: "Roles",
-        icon: faShieldHalved,
-      },
-      {
-        path: "/permissions",
-        title: "Permissions",
-        icon: faKey,
-      },
-      {
-        path: "/parameters",
-        title: "Parameters",
-        icon: faSliders,
-      },
+      { path: "/users", title: "Users", icon: Users },
+      { path: "/roles", title: "Roles", icon: Shield },
+      { path: "/permissions", title: "Permissions", icon: KeyRound },
+      { path: "/parameters", title: "Parameters", icon: SlidersHorizontal },
     ],
   },
   {
     title: "Tools",
-    items: [
-      {
-        path: "/files",
-        title: "Files",
-        icon: faFolderOpen,
-      },
-      {
-        path: "/api-lab",
-        title: "API Lab",
-        icon: faTerminal,
-      },
-    ],
+    items: [{ path: "/files", title: "Files", icon: FolderOpen }],
   },
 ];
 
-function SidebarLink({ item }) {
-  return (
-    <NavLink className="sidebar-link" to={item.path} end={item.path === "/"}>
-      <span className="sidebar-icon" aria-hidden="true">
-        <FontAwesomeIcon icon={item.icon} />
-      </span>
-      <span>{item.title}</span>
-    </NavLink>
-  );
-}
-
 export default function ConsoleSidebar() {
+  const { setOpenMobile } = useSidebar();
   return (
-    <aside className="sidebar">
-      <nav className="sidebar-nav" aria-label="Console navigation">
-        <SidebarLink item={overview} />
-        {groups.map(({ title, items }) => (
-          <div className="sidebar-group" key={title}>
-            <p className="sidebar-group-label">{title}</p>
-            <ul className="sidebar-list" aria-label={title}>
-              {items.map((item) => (
-                <li key={item.path}>
-                  <SidebarLink item={item} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
-    </aside>
+    <Sidebar>
+      <SidebarHeader className="px-4 py-4">
+        <NavLink
+          to="/"
+          onClick={() => setOpenMobile(false)}
+          className="flex w-fit items-center gap-3 rounded-md"
+        >
+          <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
+            <Package className="size-5" aria-hidden="true" />
+          </span>
+          <span>
+            <strong className="block text-sm">INuStore</strong>
+            <span className="block text-xs text-muted-foreground">
+              Demo console
+            </span>
+          </span>
+        </NavLink>
+      </SidebarHeader>
+      <SidebarContent>
+        <nav aria-label="Console navigation">
+          {groups.map(({ title, items }) => (
+            <SidebarGroup key={title ?? "overview"}>
+              {title && <SidebarGroupLabel>{title}</SidebarGroupLabel>}
+              <SidebarMenu>
+                {items.map(({ path, title, icon: Icon }) => (
+                  <SidebarMenuItem key={path}>
+                    <SidebarMenuButton
+                      asChild
+                      className="min-h-9 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold max-md:min-h-11"
+                    >
+                      <NavLink
+                        to={path}
+                        end={path === "/"}
+                        onClick={() => setOpenMobile(false)}
+                      >
+                        <Icon aria-hidden="true" />
+                        <span>{title}</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
+        </nav>
+      </SidebarContent>
+    </Sidebar>
   );
 }

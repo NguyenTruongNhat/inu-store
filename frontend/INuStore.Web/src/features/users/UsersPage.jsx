@@ -1,23 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { useDemoStore } from "@/layout/demoStore.js";
+import { useEffect, useRef } from "react";
 import {
   Link,
   useLocation,
   useOutletContext,
   useSearchParams,
 } from "react-router";
+import { EmptyState, PageHeading } from "@/components/ConsolePage.jsx";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
-  Feedback,
-  PageHeading,
-  ReadState,
-  TabBar,
-} from "@/components/PreviewUI.jsx";
-import { waitForPreview } from "@/layout/demoData.js";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const pageSize = 8;
-const tabs = [
-  { id: "page", name: "By Page" },
-  { id: "more", name: "Load More" },
-];
 const asResponse = ({ id, name, email }) => ({
   userId: id,
   userName: name,
@@ -29,81 +31,75 @@ function positiveInt(value) {
 }
 
 export default function UsersPage() {
-  const { users, scenario, retryRead, report, userPosition, setUserPosition } =
-    useOutletContext();
+  const report = useOutletContext();
+  const users = useDemoStore((state) => state.users);
+  const setUserPosition = useDemoStore((state) => state.setUserPosition);
   const [params, setParams] = useSearchParams();
   const location = useLocation();
-  const [pending, setPending] = useState(false);
-  const currentLocation = useRef(location.key);
+  const tableContainer = useRef(null);
+  const listUrl = location.pathname + location.search;
   const active = params.get("tab") === "more" ? "more" : "page";
-  const rows = scenario === "empty" ? [] : users;
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(users.length / pageSize));
   const page = Math.min(positiveInt(params.get("page")), totalPages);
   const batches = Math.min(positiveInt(params.get("batches")), totalPages);
-  const visibleRows =
+  const visibleUsers =
     active === "page"
-      ? rows.slice((page - 1) * pageSize, page * pageSize)
-      : rows.slice(0, batches * pageSize);
+      ? users.slice((page - 1) * pageSize, page * pageSize)
+      : users.slice(0, batches * pageSize);
 
   useEffect(() => {
-    currentLocation.current = location.key;
-    return () => {
-      currentLocation.current = null;
-    };
-  }, [location.key]);
-
-  useEffect(() => {
-    const entry = userPosition;
-    if (entry?.path !== location.pathname + location.search) return;
-    const target = document.getElementById("user-" + entry.id);
+    // Read on arrival so a lazy detail route can leave the list mounted while it loads.
+    const userPosition = useDemoStore.getState().userPosition;
+    if (userPosition?.path !== listUrl) return;
     const frame = requestAnimationFrame(() => {
-      target?.focus({ preventScroll: true });
-      window.scrollTo(0, entry.scroll);
+      document
+        .getElementById("user-" + userPosition.id)
+        ?.focus({ preventScroll: true });
+      if (tableContainer.current)
+        tableContainer.current.scrollLeft = userPosition.tableScroll;
+      window.scrollTo(0, userPosition.scroll);
       setUserPosition(null);
     });
     return () => cancelAnimationFrame(frame);
-  }, [location.pathname, location.search, setUserPosition, userPosition]);
+  }, [listUrl, setUserPosition]);
 
-  async function changePage(field, value) {
-    if (pending) return;
-    setPending(true);
-    await waitForPreview();
-    setPending(false);
-    if (currentLocation.current !== location.key) return;
-    const nextParams = new URLSearchParams(params);
-    nextParams.set(field, value);
-    const search = "?" + nextParams.toString();
+  function changePage(field, value) {
+    const next = new URLSearchParams(params);
+    next.set(field, value);
+    const search = "?" + next.toString();
+    const start = (value - 1) * pageSize;
+    const items = users.slice(start, value * pageSize).map(asResponse);
     if (field === "page") {
       report(
         "GET",
         "/api/v1/User/GetAllUsers?pageIndex=" + value + "&pageSize=" + pageSize,
         200,
         {
-          items: rows
-            .slice((value - 1) * pageSize, value * pageSize)
-            .map(asResponse),
+          items,
           pageIndex: value,
           pageSize,
-          totalCount: rows.length,
+          totalCount: users.length,
         },
         search,
       );
     } else {
-      const after = rows[(value - 1) * pageSize - 1]?.id;
-      const items = rows.slice((value - 1) * pageSize, value * pageSize);
+      const hasMore = users.length > value * pageSize;
       report(
         "GET",
-        "/api/v1/User/GetUsersLazy?afterId=" + after + "&pageSize=" + pageSize,
+        "/api/v1/User/GetUsersLazy?afterId=" +
+          users[start - 1].id +
+          "&pageSize=" +
+          pageSize,
         200,
         {
-          items: items.map(asResponse),
-          hasMore: rows.length > value * pageSize,
-          nextCursor: rows.length > value * pageSize ? items.at(-1)?.id : null,
+          items,
+          hasMore,
+          nextCursor: hasMore ? items.at(-1).userId : null,
         },
         search,
       );
     }
-    setParams(nextParams, { preventScrollReset: true });
+    setParams(next, { preventScrollReset: true });
   }
 
   return (
@@ -112,121 +108,124 @@ export default function UsersPage() {
         title="Users"
         description="Browse accounts and manage each user’s roles."
       />
-      <section className="surface">
-        <TabBar
-          panelId="user-list"
-          label="How to browse users"
-          items={tabs}
-          active={active}
-          locked={pending}
-          onChange={(value) =>
-            setParams(
-              (current) => {
-                current.set("tab", value);
-                return current;
-              },
-              { replace: true, preventScrollReset: true },
-            )
-          }
-        />
-        <div
-          role="tabpanel"
-          id="user-list"
-          aria-labelledby={"user-list-" + active}
-          aria-busy={pending}
+      <Card className="min-w-0">
+        <Tabs
+          value={active}
+          onValueChange={(value) => {
+            const next = new URLSearchParams(params);
+            next.set("tab", value);
+            setParams(next, { replace: true, preventScrollReset: true });
+          }}
         >
-          <ReadState state={scenario} onRetry={retryRead}>
-            {rows.length === 0 ? (
-              <Feedback>No users to display.</Feedback>
+          <TabsList
+            variant="line"
+            aria-label="How to browse users"
+            className="mx-4"
+          >
+            <TabsTrigger value="page">By Page</TabsTrigger>
+            <TabsTrigger value="more">Load More</TabsTrigger>
+          </TabsList>
+          <TabsContent key={active} value={active} className="min-w-0">
+            {visibleUsers.length === 0 ? (
+              <EmptyState>No users to display.</EmptyState>
             ) : (
               <>
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th scope="col">ID</th>
-                        <th scope="col">Username</th>
-                        <th scope="col">Email</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleRows.map((user) => (
-                        <tr key={user.id}>
-                          <td className="id-cell">{user.id}</td>
-                          <td>
-                            <Link
-                              id={"user-" + user.id}
-                              className="row-link"
-                              to={"/users/" + user.id}
-                              state={{
-                                listUrl: location.pathname + location.search,
-                              }}
-                              onClick={() =>
-                                setUserPosition({
-                                  id: user.id,
-                                  path: location.pathname + location.search,
-                                  scroll: window.scrollY,
-                                })
-                              }
+                <Table
+                  className="min-w-[34rem]"
+                  containerRef={tableContainer}
+                  scrollLabel="Users table"
+                >
+                  <TableHeader className="bg-muted/50">
+                    <TableRow>
+                      <TableHead scope="col" className="w-20 pl-4">
+                        ID
+                      </TableHead>
+                      <TableHead scope="col">Username</TableHead>
+                      <TableHead scope="col">Email</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visibleUsers.map((user) => (
+                      <TableRow key={user.id}>
+                        <TableCell className="pl-4 tabular-nums text-muted-foreground">
+                          {user.id}
+                        </TableCell>
+                        <TableCell>
+                          <Link
+                            id={"user-" + user.id}
+                            className="inline-flex min-h-8 items-center gap-2 rounded-md font-medium underline-offset-4 hover:underline"
+                            to={"/users/" + user.id}
+                            state={{ listUrl }}
+                            onClick={() =>
+                              setUserPosition({
+                                id: user.id,
+                                path: listUrl,
+                                scroll: window.scrollY,
+                                tableScroll:
+                                  tableContainer.current?.scrollLeft ?? 0,
+                              })
+                            }
+                          >
+                            <span
+                              className="grid size-7 place-items-center rounded-full bg-muted text-xs"
+                              aria-hidden="true"
                             >
-                              <span className="avatar" aria-hidden="true">
-                                {user.name.slice(0, 2).toUpperCase()}
-                              </span>
-                              {user.name}
-                            </Link>
-                          </td>
-                          <td>{user.email}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="table-footer">
+                              {user.name.slice(0, 2).toUpperCase()}
+                            </span>
+                            {user.name}
+                          </Link>
+                        </TableCell>
+                        <TableCell className="pr-4 text-muted-foreground">
+                          {user.email}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 pt-3 text-sm text-muted-foreground">
                   {active === "page" ? (
                     <>
                       <span role="status">
-                        Page {page} of {totalPages} · {rows.length} users
+                        Page {page} of {totalPages} · {users.length} users
                       </span>
-                      <div className="actions">
-                        <button
-                          disabled={pending || page <= 1}
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          disabled={page <= 1}
                           onClick={() => changePage("page", page - 1)}
                         >
                           Previous
-                        </button>
-                        <button
-                          disabled={pending || page >= totalPages}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={page >= totalPages}
                           onClick={() => changePage("page", page + 1)}
                         >
-                          Sau
-                        </button>
+                          Next
+                        </Button>
                       </div>
                     </>
                   ) : (
                     <>
                       <span role="status">
-                        {visibleRows.length} / {rows.length} users
+                        {visibleUsers.length} / {users.length} users
                         {batches >= totalPages && " · All users loaded"}
                       </span>
-                      <button
-                        disabled={pending || batches >= totalPages}
+                      <Button
+                        variant="outline"
+                        disabled={batches >= totalPages}
                         onClick={() => changePage("batches", batches + 1)}
                       >
                         Load More
-                      </button>
+                      </Button>
                     </>
-                  )}
-                  {pending && (
-                    <small role="status" className="hint">
-                      Loading…
-                    </small>
                   )}
                 </div>
               </>
             )}
-          </ReadState>
-        </div>
-      </section>
+          </TabsContent>
+        </Tabs>
+      </Card>
     </>
   );
 }

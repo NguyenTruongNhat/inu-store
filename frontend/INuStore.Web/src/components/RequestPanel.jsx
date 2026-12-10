@@ -1,75 +1,54 @@
-import { initialUsers, requestPreview } from "@/layout/demoData.js";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 
-const example = requestPreview(
-  "GET",
-  "/api/v1/User/GetAllUsers?pageIndex=1&pageSize=10",
-  200,
-  {
-    items: initialUsers
-      .slice(0, 3)
-      .map(({ id, name, email }) => ({ userId: id, userName: name, email })),
-    pageIndex: 1,
-    pageSize: 10,
-    totalCount: initialUsers.length,
-  },
-);
+export default function RequestPanel({ preview }) {
+  if (!preview) return null;
 
-export default function RequestPanel({
-  preview,
-  sample = false,
-  live = false,
-}) {
-  const entry = preview ?? (sample ? example : null);
-  const isLive = entry?.live ?? live;
-
+  const { live, method, route, status, durationMs, response } = preview;
   return (
-    <details className="request-panel">
-      <summary>
-        Request / Response <span>{isLive ? "Live API" : "Demo data"}</span>
-      </summary>
-      <div className="request-body">
-        {entry ? (
-          <>
-            <dl className="request-meta">
+    <Card className="py-0">
+      <details className="min-w-0">
+        <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold">
+          Request / Response{" "}
+          <Badge variant="secondary" className="ml-2">
+            {live ? "Live API" : "Demo data"}
+          </Badge>
+        </summary>
+        <div className="flex flex-col gap-3 border-t p-4 text-sm">
+          <dl className="flex flex-wrap gap-x-5 gap-y-2">
+            <div>
+              <dt className="text-muted-foreground">Method</dt>
+              <dd>
+                <code>{method}</code>
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">Route</dt>
+              <dd className="wrap-anywhere">
+                <code>{route}</code>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">HTTP status</dt>
+              <dd>{status ?? "No response"}</dd>
+            </div>
+            {live && (
               <div>
-                <dt>Method</dt>
-                <dd>
-                  <code>{entry.method}</code>
-                </dd>
+                <dt className="text-muted-foreground">Duration</dt>
+                <dd>{durationMs} ms</dd>
               </div>
-              <div>
-                <dt>Route</dt>
-                <dd>
-                  <code>{entry.route}</code>
-                </dd>
-              </div>
-              <div>
-                <dt>HTTP status</dt>
-                <dd>{entry.status ?? "No response"}</dd>
-              </div>
-              <div>
-                <dt>{isLive ? "Duration" : "Sample duration"}</dt>
-                <dd>{isLive ? entry.durationMs : 420} ms</dd>
-              </div>
-            </dl>
-            <pre
-              tabIndex={0}
-              aria-label={
-                isLive ? "JSON response summary" : "Sample JSON response"
-              }
-              role="region"
-            >
-              <code>{JSON.stringify(entry.response, null, 2)}</code>
-            </pre>
-          </>
-        ) : (
-          <p className="hint">
-            {isLive
-              ? "Submit the form to see the API response summary."
-              : "Perform an action to see its simulated response."}
-          </p>
-        )}
-      </div>
-    </details>
+            )}
+          </dl>
+          <pre
+            tabIndex={0}
+            role="region"
+            aria-label="JSON response summary"
+            className="max-h-72 overflow-auto rounded-md bg-muted p-3 text-xs"
+          >
+            <code>{JSON.stringify(response, null, 2)}</code>
+          </pre>
+        </div>
+      </details>
+    </Card>
   );
 }

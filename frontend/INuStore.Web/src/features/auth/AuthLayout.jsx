@@ -1,7 +1,6 @@
 import { Package } from "lucide-react";
 import { Link } from "react-router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,7 +23,6 @@ export default function AuthLayout({
   busyLabel,
   error,
   preview,
-  demo = false,
   noValidate = false,
 }) {
   return (
@@ -40,7 +38,6 @@ export default function AuthLayout({
       </Link>
       <Card>
         <CardHeader>
-          {demo && <Badge variant="secondary">Demo account</Badge>}
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           <CardDescription>{description}</CardDescription>
         </CardHeader>

@@ -1,10 +1,13 @@
 import { LogOut } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
 import RequestPanel from "@/components/RequestPanel.jsx";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { logout } from "@/features/auth/session.js";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
 import ConsoleSidebar from "./ConsoleSidebar.jsx";
 import { requestPreview } from "./demoData.js";
 import { useDemoStore } from "./demoStore.js";
@@ -12,10 +15,22 @@ import { useDemoStore } from "./demoStore.js";
 export default function ConsoleLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const account = useDemoStore((state) => state.account);
-  const signOut = useDemoStore((state) => state.signOut);
+  const account = useAuthStore((state) => state.session?.account);
+  const [signingOut, setSigningOut] = useState(false);
   const preview = useDemoStore((state) => state.preview);
   const setPreview = useDemoStore((state) => state.setPreview);
+  if (!account) return null;
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      await logout();
+    } catch {
+      toast.error("Signed out locally. The server did not confirm sign-out.");
+    } finally {
+      navigate("/login", { replace: true });
+    }
+  }
 
   function report(method, route, status, value, search = location.search) {
     setPreview({
@@ -46,17 +61,15 @@ export default function ConsoleLayout() {
             >
               {account.name}
             </strong>
-            <Badge variant="outline">{account.role}</Badge>
+            {account.role && <Badge variant="outline">{account.role}</Badge>}
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => {
-                signOut();
-                navigate("/login", { replace: true });
-              }}
+              disabled={signingOut}
+              onClick={signOut}
             >
               <LogOut data-icon="inline-start" aria-hidden="true" />
-              Sign out
+              {signingOut ? "Signing out…" : "Sign out"}
             </Button>
           </div>
         </header>

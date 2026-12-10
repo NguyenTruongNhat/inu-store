@@ -26,6 +26,13 @@ builder.Services.AddUseCase();
 // API Dependency Injection
 builder.Services.AddApi(builder.Configuration);
 
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+        .WithOrigins("http://localhost:5173")
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
+}
 
 var app = builder.Build();
 
@@ -36,10 +43,12 @@ if (app.Environment.IsDevelopment())
 
 app.ConfigureSwagger();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseHttpsRedirection();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
+    app.UseCors();
     app.MapOpenApi();
 
     var uploadTestPage = Path.GetFullPath("../../frontend/presign.url.demo/index.html", app.Environment.ContentRootPath);
@@ -55,7 +64,6 @@ if (app.Environment.IsDevelopment())
         : Results.NotFound())
         .ExcludeFromDescription();
 }
-app.UseHttpsRedirection();
 
 app.UseAuthorization();
 

@@ -1,10 +1,12 @@
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
-import { useDemoStore } from "@/layout/demoStore.js";
-import LoginPage from "./features/auth/LoginPage.jsx";
+import { Button } from "@/components/ui/button";
+import { checkSession, useSessionStatus } from "@/features/auth/session.js";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
 import OverviewPage from "./features/overview/OverviewPage.jsx";
 
 const ConsoleLayout = lazy(() => import("./layout/ConsoleLayout.jsx"));
+const LoginPage = lazy(() => import("./features/auth/LoginPage.jsx"));
 const RegisterPage = lazy(() => import("./features/auth/RegisterPage.jsx"));
 const UsersPage = lazy(() => import("./features/users/UsersPage.jsx"));
 const UserDetailPage = lazy(
@@ -20,15 +22,31 @@ const ParameterPage = lazy(
 const FilesPage = lazy(() => import("./features/files/FilesPage.jsx"));
 
 function ConsoleEntry() {
-  const account = useDemoStore((state) => state.account);
+  const session = useAuthStore((state) => state.session);
+  const status = useSessionStatus((state) => state.status);
   const { pathname, search, hash } = useLocation();
-  if (!account) {
+  if (!session) {
     return (
       <Navigate
         to="/login"
         replace
         state={{ returnTo: pathname + search + hash }}
       />
+    );
+  }
+  if (status === "checking") {
+    return (
+      <main className="p-6 text-sm" role="status">
+        Checking your session…
+      </main>
+    );
+  }
+  if (status === "error") {
+    return (
+      <main className="flex flex-col items-start gap-3 p-6">
+        <p role="alert">Could not refresh your session. Please try again.</p>
+        <Button onClick={checkSession}>Try again</Button>
+      </main>
     );
   }
   return <ConsoleLayout />;

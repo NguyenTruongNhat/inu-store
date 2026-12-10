@@ -8,7 +8,6 @@ import {
 } from "./demoData.js";
 
 const initialState = {
-  account: null,
   users: initialUsers,
   roles: initialRoles,
   permissions: initialPermissions,
@@ -20,8 +19,7 @@ const initialState = {
 
 export const useDemoStore = create((set) => ({
   ...initialState,
-  signIn: (account, preview) => set({ account, preview }),
-  signOut: () => set(initialState),
+  reset: () => set(initialState),
   setUsers: (update) => set((state) => ({ users: update(state.users) })),
   setRoles: (update) => set((state) => ({ roles: update(state.roles) })),
   setPermissions: (update) =>

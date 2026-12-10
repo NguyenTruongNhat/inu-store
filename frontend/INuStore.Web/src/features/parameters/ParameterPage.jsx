@@ -1,4 +1,5 @@
 import { useDemoStore } from "@/layout/demoStore.js";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
 import { toast } from "sonner";
 import { PageHeading, AccessDenied } from "@/components/ConsolePage.jsx";
 import { EditorSheet } from "@/components/ConsoleOverlays.jsx";
@@ -13,7 +14,7 @@ import { useOutletContext } from "react-router";
 
 export default function ParameterPage() {
   const report = useOutletContext();
-  const account = useDemoStore((state) => state.account);
+  const role = useAuthStore((state) => state.session?.account.role);
   const parameters = useDemoStore((state) => state.parameters);
   const setParameters = useDemoStore((state) => state.setParameters);
   const returnFocus = useRef(null);
@@ -22,7 +23,7 @@ export default function ParameterPage() {
   const [lookupError, setLookupError] = useState("");
   const [panel, setPanel] = useState(null);
   const [error, setError] = useState("");
-  const admin = account.role === "Admin";
+  const admin = role === "Admin";
   const prefix = "/api/v1/ApplicationParameter/";
 
   function lookup(event) {

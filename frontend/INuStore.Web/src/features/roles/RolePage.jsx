@@ -1,4 +1,5 @@
 import { useDemoStore } from "@/layout/demoStore.js";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
 import { toast } from "sonner";
 import { PageHeading, EmptyState } from "@/components/ConsolePage.jsx";
 import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
@@ -28,7 +29,7 @@ const closedPanel = { mode: null, id: null };
 
 export default function RolePage() {
   const report = useOutletContext();
-  const account = useDemoStore((state) => state.account);
+  const role = useAuthStore((state) => state.session?.account.role);
   const roles = useDemoStore((state) => state.roles);
   const setRoles = useDemoStore((state) => state.setRoles);
   const users = useDemoStore((state) => state.users);
@@ -40,7 +41,8 @@ export default function RolePage() {
   const [lookupError, setLookupError] = useState("");
   const [error, setError] = useState("");
   const [selection, setSelection] = useState([]);
-  const admin = account.role === "Admin";
+  const admin = role === "Admin";
+  const manager = role === "Manager";
   const panelId = panel.id;
   const entry = roles.find((item) => item.id === panelId);
   const found = roles.find((item) => item.id === foundId);
@@ -177,7 +179,7 @@ export default function RolePage() {
               <EmptyState>No roles to display.</EmptyState>
             )}
           </>
-        ) : (
+        ) : manager ? (
           <div className="flex flex-col gap-4 px-4">
             <h2 className="font-semibold">Search by ID</h2>
             <form
@@ -211,6 +213,8 @@ export default function RolePage() {
               />
             )}
           </div>
+        ) : (
+          <EmptyState>Role lookup requires the Manager role.</EmptyState>
         )}
       </Card>
       {panel.mode === "view" && entry && (

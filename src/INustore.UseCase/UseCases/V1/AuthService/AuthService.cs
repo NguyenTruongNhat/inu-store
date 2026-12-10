@@ -131,7 +131,7 @@ public class AuthService : IAuthService
         {
             AccessToken = _jwtTokenService.GenerateAccessToken(claims),
             RefreshToken = _jwtTokenService.GenerateRefreshToken(),
-            RefreshTokenExpiryTime = DateTime.UtcNow.AddMinutes(5)
+            RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7)
         };
 
     private Task StoreTokensAsync(string userName, Response.Authenticated response, CancellationToken cancellationToken)

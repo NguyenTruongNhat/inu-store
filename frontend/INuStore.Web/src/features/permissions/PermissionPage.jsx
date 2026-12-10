@@ -1,4 +1,5 @@
 import { useDemoStore } from "@/layout/demoStore.js";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
 import { toast } from "sonner";
 import {
   PageHeading,
@@ -22,7 +23,7 @@ const closedPanel = { mode: null, entry: null };
 
 export default function PermissionPage() {
   const report = useOutletContext();
-  const account = useDemoStore((state) => state.account);
+  const role = useAuthStore((state) => state.session?.account.role);
   const permissions = useDemoStore((state) => state.permissions);
   const setPermissions = useDemoStore((state) => state.setPermissions);
   const roles = useDemoStore((state) => state.roles);
@@ -30,7 +31,7 @@ export default function PermissionPage() {
   const [query, setQuery] = useState("");
   const [panel, setPanel] = useState(closedPanel);
   const [error, setError] = useState("");
-  const admin = account.role === "Admin";
+  const admin = role === "Admin";
   const search = query.trim().toLowerCase();
   const filtered = permissions.filter(
     ({ id, name }) =>

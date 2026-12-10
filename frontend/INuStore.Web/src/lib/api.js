@@ -61,7 +61,14 @@ api.interceptors.response.use(handleResponse, (error) => {
 
 export async function apiRequest(
   path,
-  { method = "GET", body, accessToken, signal, includeResponse = false } = {},
+  {
+    method = "GET",
+    body,
+    accessToken,
+    signal,
+    includeResponse = false,
+    timeout,
+  } = {},
 ) {
   if (!path.startsWith("/api/")) {
     throw new TypeError("API paths must start with /api/.");
@@ -81,5 +88,6 @@ export async function apiRequest(
     data: body === undefined ? undefined : JSON.stringify(body),
     signal,
     includeResponse,
+    timeout,
   });
 }

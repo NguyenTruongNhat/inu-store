@@ -1,4 +1,5 @@
 import { useDemoStore } from "@/layout/demoStore.js";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
 import { toast } from "sonner";
 import { PageHeading, EmptyState } from "@/components/ConsolePage.jsx";
 import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
@@ -30,7 +31,7 @@ export default function UserDetailPage() {
 function UserDetail({ user }) {
   const location = useLocation();
   const report = useOutletContext();
-  const account = useDemoStore((state) => state.account);
+  const role = useAuthStore((state) => state.session?.account.role);
   const roles = useDemoStore((state) => state.roles);
   const permissions = useDemoStore((state) => state.permissions);
   const setUsers = useDemoStore((state) => state.setUsers);
@@ -158,7 +159,7 @@ function UserDetail({ user }) {
               )}
             </Card>
           </div>
-          {account.role === "Admin" && (
+          {role === "Admin" && (
             <Card className="min-w-0 px-4 sm:px-5">
               <h2 className="font-semibold">User permissions</h2>
               {permissionIds.size === 0 ? (

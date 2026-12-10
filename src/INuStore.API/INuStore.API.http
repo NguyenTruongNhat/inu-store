@@ -1,6 +1,38 @@
 @baseUrl = https://localhost:7005
 @afterId = 42
 
+### CORS preflight from the Vite frontend in Development
+OPTIONS {{baseUrl}}/api/v1/Auth/Login
+Origin: http://localhost:5173
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: content-type
+
+### Sign in with local environment values
+POST {{baseUrl}}/api/v1/Auth/Login
+Content-Type: application/json
+
+{
+  "userName": "{{userName}}",
+  "password": "{{password}}"
+}
+
+### Refresh using the latest token pair from the login or refresh response
+POST {{baseUrl}}/api/v1/Auth/RefreshToken
+Content-Type: application/json
+
+{
+  "accessToken": "{{accessToken}}",
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Revoke the refresh session for the signed-in user
+POST {{baseUrl}}/api/v1/Auth/RevokeToken
+Content-Type: application/json
+
+{
+  "accessToken": "{{accessToken}}"
+}
+
 ### List users, page 2
 GET {{baseUrl}}/api/v1/User/GetAllUsers?pageIndex=2&pageSize=10
 Authorization: Bearer {{accessToken}}

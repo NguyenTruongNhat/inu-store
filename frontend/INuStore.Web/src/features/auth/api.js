@@ -38,6 +38,10 @@ export function getRegistrationErrors(error) {
     return { fields: {}, message: error.message };
   }
 
+  return getValidationErrors(error, registrationFields);
+}
+
+export function getValidationErrors(error, fieldNames) {
   const fields = {};
   const unmatched = [];
   const entries = Array.isArray(error.errors)
@@ -51,9 +55,7 @@ export function getRegistrationErrors(error) {
     if (typeof message !== "string" || !message) continue;
     const fieldName =
       typeof key === "string" ? key.split(".").at(-1).toLowerCase() : "";
-    const field = registrationFields.find(
-      (name) => name.toLowerCase() === fieldName,
-    );
+    const field = fieldNames.find((name) => name.toLowerCase() === fieldName);
     if (field) {
       fields[field] ??= message;
     } else {

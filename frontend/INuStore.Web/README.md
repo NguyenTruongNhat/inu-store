@@ -51,7 +51,7 @@ Dự án giữ CSS nền trong `src/index.css` và tắt Preflight để giữ k
 
 ## shadcn/ui và Sonner
 
-`components.json` cấu hình CLI sinh component JSX vào `src/components/ui` theo preset Radix Nova. Các màu dùng chung nằm trong `src/styles/shadcn.css`. Có thể xem trước những gì CLI sẽ thêm bằng `npx shadcn add button --dry-run`.
+`components.json` cấu hình CLI sinh component JSX vào `src/components/ui` theo preset Radix Nova. Các màu dùng chung nằm trong `src/styles/shadcn.css`. Dùng tùy chọn `--dry-run` của lệnh `shadcn add` để xem trước thay đổi.
 
 Sonner có một `Toaster` tại entry point. Khi tích hợp một thông báo, import `toast` từ `sonner` ở nơi phát sinh sự kiện.
 

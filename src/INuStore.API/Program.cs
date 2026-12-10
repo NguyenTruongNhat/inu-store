@@ -50,19 +50,6 @@ if (app.Environment.IsDevelopment())
 {
     app.UseCors();
     app.MapOpenApi();
-
-    var uploadTestPage = Path.GetFullPath("../../frontend/presign.url.demo/index.html", app.Environment.ContentRootPath);
-    app.MapGet("/upload-test", () => File.Exists(uploadTestPage) 
-    ? Results.File(uploadTestPage, "text/html; charset=utf-8") 
-    : Results.NotFound())
-        .ExcludeFromDescription();
-
-    var multipartUploadTestPage = Path.GetFullPath("../../frontend/multipart.upload.demo/index.html",
-                                                   app.Environment.ContentRootPath);
-    app.MapGet("/multipart-upload-test", () => File.Exists(multipartUploadTestPage)
-        ? Results.File(multipartUploadTestPage, "text/html; charset=utf-8")
-        : Results.NotFound())
-        .ExcludeFromDescription();
 }
 
 app.UseAuthorization();

@@ -36,7 +36,7 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 | `/roles`                      | Admin xem danh sách, chi tiết, tạo/sửa/xóa role và gán/gỡ permission qua API.          |
 | `/permissions`                | Admin lọc, xem chi tiết và tạo/sửa/xóa permission qua API.                            |
 | `/parameters`                 | Admin tìm theo key, tạo parameter và sửa value qua API.                          |
-| `/files`                      | Direct Upload, Presigned URL và download theo ID gọi API thật. Multipart có nhãn Demo. |
+| `/files`                      | Direct, Presigned, Multipart Upload và download theo ID gọi API thật. |
 
 Users, Roles, Permissions và Parameters quản lý dữ liệu API bằng TanStack Query, dùng phiên đăng nhập hiện tại và hiển thị kết quả thật trong Request / Response. Users lưu chế độ hiển thị và phân trang trong URL. Các trang demo đọc dữ liệu từ [demoStore.js](src/layout/demoStore.js) và đặt lại dữ liệu khi đăng xuất.
 
@@ -48,7 +48,11 @@ Presigned URL gọi `POST /api/v1/Files/presigned-upload`, PUT file lên S3 bằ
 
 Download trong tab Presigned gọi `GET /api/v1/Files/{id}/download` và hiển thị liên kết cùng thời hạn. Khi hết hạn, dùng Get download link để lấy URL mới. Request / Response che signed URL và headers ký. Bucket S3 cần cho phép origin frontend thực tế (ví dụ `http://localhost:5173`), phương thức PUT và các header `Content-Type`, `If-None-Match`, `x-amz-meta-original-name`. Nếu đổi cổng Vite, cập nhật origin tương ứng trong CORS của bucket.
 
-Multipart Upload có nhãn Demo và liên kết tới trang [`/multipart-upload-test`](https://localhost:7005/multipart-upload-test) để thử luồng S3 khi dùng backend Development với profile HTTPS và cấu hình S3. Trang [`/upload-test`](https://localhost:7005/upload-test) cũng hỗ trợ thử Presigned URL độc lập. Mã HTML nằm ở [presign.url.demo](../presign.url.demo/index.html) và [multipart.upload.demo](../multipart.upload.demo/index.html).
+Multipart Upload nhận file từ 1 byte đến 640 MiB. UI gọi `POST /api/v1/Files/multipart-uploads` để tạo phiên, lấy URL qua `POST /{id}/parts`, PUT từng phần tuần tự lên S3 và giữ ETag. Khi đủ phần, UI gửi `{ parts }` tới `POST /{id}/complete`. Retry upload tiếp tục từ phần chưa có ETag và xin URL mới. Retry completion dùng lại session cùng danh sách phần đã tải.
+
+Cancel session dừng request hiện tại, đợi vòng upload dừng rồi gọi `DELETE /api/v1/Files/multipart-uploads/{id}`. UI giữ session khi hủy thất bại. Sau khi bắt đầu complete, dùng Retry completion vì S3 có thể đã ghép file. Session hết hạn hoặc không còn truy cập được thì có thể bắt đầu upload mới. File và ETag nằm trong bộ nhớ của trang và được giữ khi chuyển tab. Rời trang hoặc đổi tài khoản sẽ dừng request phía trình duyệt và xóa state cục bộ.
+
+Multipart cần bucket CORS cho phép PUT từ origin frontend và expose response header `ETag`. Nếu trình duyệt không đọc được ETag, kiểm tra `ExposeHeaders` trong CORS S3 rồi retry upload. Download file multipart đã hoàn tất dùng panel liên kết Presigned và endpoint `GET /api/v1/Files/{id}/download`. Các request lên S3 trong Request / Response che signed URL.
 
 ## Công nghệ sử dụng
 

@@ -63,3 +63,11 @@ export const presignedFileSchema = z.object({
       "The file has an invalid content type.",
     ),
 });
+
+export const multipartSessionSchema = z.object({
+  id: fileIdSchema,
+  partSize: z.number().int().positive(),
+  partCount: z.number().int().min(1).max(128),
+  expiresAtUtc: expirySchema,
+});
+export const multipartPartSchema = presignedDownloadSchema;

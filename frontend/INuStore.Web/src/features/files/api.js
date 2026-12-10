@@ -4,6 +4,8 @@ import {
   uploadedFileSchema,
   presignedUploadSchema,
   presignedDownloadSchema,
+  multipartSessionSchema,
+  multipartPartSchema,
 } from "./fileSchema.js";
 
 export function fileError(error) {
@@ -124,7 +126,7 @@ export function presignedError(error) {
   if (error.status === 403)
     return "You do not have permission to access this file.";
   if (error.status === 404)
-    return "The uploaded file was not found. Check the file ID or upload the file again.";
+    return "The requested file or upload session was not found.";
   return error.message || "The request failed.";
 }
 
@@ -215,6 +217,118 @@ export async function uploadToPresignedUrl(ticket, file, { report, signal }) {
         : error.message;
     if (!signal.aborted)
       reportRequest(report, "PUT", "[S3 upload URL]", status, message, started);
+    throw new Error(message, { cause: error });
+  }
+}
+
+const multipartPath = "multipart-uploads/";
+export function startMultipartUpload(file, options) {
+  return requestPresigned("multipart-uploads", {
+    ...options,
+    method: "POST",
+    body: {
+      file: {
+        fileName: file.name,
+        contentType: file.type || "application/octet-stream",
+      },
+      size: file.size,
+    },
+    schema: multipartSessionSchema,
+  });
+}
+export function signMultipartPart(id, partNumber, options) {
+  return requestPresigned(multipartPath + encodeURIComponent(id) + "/parts", {
+    ...options,
+    method: "POST",
+    body: { partNumber },
+    schema: multipartPartSchema,
+  });
+}
+export function completeMultipartUpload(id, parts, options) {
+  return requestPresigned(
+    multipartPath + encodeURIComponent(id) + "/complete",
+    { ...options, method: "POST", body: { parts }, schema: uploadedFileSchema },
+  );
+}
+export async function abortMultipartUpload(id, { report, signal }) {
+  const route = "/api/v1/Files/" + multipartPath + encodeURIComponent(id);
+  const started = performance.now();
+  try {
+    const { status } = await authenticatedRequest(route, {
+      method: "DELETE",
+      signal,
+      includeResponse: true,
+    });
+    signal.throwIfAborted();
+    if (status !== 204)
+      throw new ApiError("The API did not confirm cancellation.", { status });
+    reportRequest(report, "DELETE", route, status, null, started);
+  } catch (error) {
+    if (!signal.aborted)
+      reportRequest(
+        report,
+        "DELETE",
+        route,
+        error.status,
+        error.message,
+        started,
+      );
+    throw error;
+  }
+}
+export async function uploadMultipartPart(
+  ticket,
+  chunk,
+  partNumber,
+  { report, signal },
+) {
+  const started = performance.now();
+  let status;
+  try {
+    if (Date.parse(ticket.expiresAtUtc) <= Date.now())
+      throw new Error(
+        "The part upload URL has expired. Retry upload to get a new URL.",
+      );
+    const response = await fetch(ticket.url, {
+      method: "PUT",
+      body: chunk,
+      credentials: "omit",
+      signal,
+    });
+    signal.throwIfAborted();
+    status = response.status;
+    if (!response.ok)
+      throw new Error(
+        "S3 rejected part " + partNumber + " (HTTP " + status + ").",
+      );
+    const eTag = response.headers.get("ETag");
+    if (!eTag?.trim())
+      throw new Error(
+        "S3 did not expose ETag. Configure the bucket CORS ExposeHeaders to include ETag, then retry upload.",
+      );
+    reportRequest(
+      report,
+      "PUT",
+      "[S3 part upload URL]",
+      status,
+      { partNumber, eTag },
+      started,
+    );
+    return { partNumber, eTag };
+  } catch (error) {
+    const message =
+      error instanceof TypeError
+        ? "Could not reach S3. Check your connection and bucket CORS for PUT from this frontend origin."
+        : error.message;
+    if (!signal.aborted)
+      reportRequest(
+        report,
+        "PUT",
+        "[S3 part upload URL]",
+        status,
+        { partNumber, error: message },
+        started,
+      );
     throw new Error(message, { cause: error });
   }
 }

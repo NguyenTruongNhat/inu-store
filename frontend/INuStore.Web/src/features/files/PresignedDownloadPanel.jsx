@@ -61,7 +61,7 @@ export default function PresignedDownloadPanel({
             <FormField
               label="File ID"
               error={error}
-              hint="Enter the ID of a confirmed presigned upload."
+              hint="Enter the ID of a confirmed presigned or multipart upload."
             >
               <Input
                 ref={inputRef}

@@ -13,6 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { demoFileId } from "@/layout/demoData.js";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
+import DirectUploadPanel from "./DirectUploadPanel.jsx";
+import DownloadPanel from "./DownloadPanel.jsx";
 
 const modes = [
   { id: "direct", label: "Direct Upload", steps: ["Upload"] },
@@ -42,10 +45,16 @@ function formatSize(bytes) {
 }
 
 export default function FilesPage() {
+  const accountId = useAuthStore((state) => state.session?.account.id);
+  return <FilesWorkspace key={accountId} />;
+}
+
+function FilesWorkspace() {
   const report = useOutletContext();
   const files = useDemoStore((state) => state.files);
   const setFiles = useDemoStore((state) => state.setFiles);
   const [tab, setTab] = useState("direct");
+  const [uploading, setUploading] = useState(false);
   const [downloadId, setDownloadId] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -106,75 +115,98 @@ export default function FilesPage() {
     <>
       <PageHeading
         title="Files"
-        description="Try three demo upload methods and find a file by ID."
+        description="Upload files and download by ID."
       />
       <Card>
-        <Tabs value={tab} onValueChange={setTab}>
+        <Tabs
+          value={tab}
+          onValueChange={(value) => {
+            if (!uploading) setTab(value);
+          }}
+        >
           <TabsList
             variant="line"
             aria-label="Upload method"
             className="mx-4 h-auto max-w-[calc(100%-2rem)] flex-wrap justify-start"
           >
             {modes.map(({ id, label }) => (
-              <TabsTrigger key={id} value={id}>
+              <TabsTrigger key={id} value={id} disabled={uploading}>
                 {label}
+                {id !== "direct" && " · Demo"}
               </TabsTrigger>
             ))}
           </TabsList>
           {modes.map((mode) => (
             <TabsContent key={mode.id} value={mode.id} className="p-4 pb-0">
-              <UploadPanel
-                mode={mode}
-                report={report}
-                onResult={(id, file) =>
-                  setFiles((current) => ({ ...current, [id]: file }))
-                }
-                fillDownloadId={fillDownloadId}
-              />
+              {mode.id === "direct" ? (
+                <DirectUploadPanel
+                  report={report}
+                  fillDownloadId={fillDownloadId}
+                  onBusyChange={setUploading}
+                />
+              ) : (
+                <UploadPanel
+                  mode={mode}
+                  report={report}
+                  onResult={(id, file) =>
+                    setFiles((current) => ({ ...current, [id]: file }))
+                  }
+                  fillDownloadId={fillDownloadId}
+                />
+              )}
             </TabsContent>
           ))}
         </Tabs>
       </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Download by ID</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <form onSubmit={findFile}>
-            <FieldGroup className="max-w-lg gap-3">
-              <FormField label="File ID" error={error}>
-                <Input
-                  ref={downloadInput}
-                  placeholder="File UUID"
-                  value={downloadId}
-                  required
-                  onChange={(event) => changeDownloadId(event.target.value)}
-                />
-              </FormField>
-              <div className="flex flex-wrap gap-2">
-                <Button type="submit">Download</Button>
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => fillDownloadId(demoFileId)}
-                >
-                  Use sample ID
+      {tab === "direct" ? (
+        <DownloadPanel
+          id={downloadId}
+          onChange={changeDownloadId}
+          inputRef={downloadInput}
+          report={report}
+        />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Demo download by ID</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <form onSubmit={findFile}>
+              <FieldGroup className="max-w-lg gap-3">
+                <FormField label="File ID" error={error}>
+                  <Input
+                    ref={downloadInput}
+                    placeholder="File UUID"
+                    value={downloadId}
+                    required
+                    onChange={(event) => changeDownloadId(event.target.value)}
+                  />
+                </FormField>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit">Download</Button>
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={() => fillDownloadId(demoFileId)}
+                  >
+                    Use sample ID
+                  </Button>
+                </div>
+              </FieldGroup>
+            </form>
+            {result && (
+              <div className="flex flex-wrap items-center gap-3 border-t pt-3">
+                <p role="status" className="text-sm">
+                  Found {result.name} · {formatSize(result.size)}
+                </p>
+                <Button variant="outline" onClick={() => saveSample(result)}>
+                  Save sample file
                 </Button>
               </div>
-            </FieldGroup>
-          </form>
-          {result && (
-            <div className="flex flex-wrap items-center gap-3 border-t pt-3">
-              <p role="status" className="text-sm">
-                Found {result.name} · {formatSize(result.size)}
-              </p>
-              <Button variant="outline" onClick={() => saveSample(result)}>
-                Save sample file
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </>
   );
 }
@@ -213,11 +245,6 @@ function UploadPanel({ mode, report, onResult, fillDownloadId }) {
   }
 
   function advance() {
-    if (mode.id === "direct") {
-      finish(crypto.randomUUID(), filePrefix + "/buffered", file);
-      return;
-    }
-
     if (stage === 0) {
       if (multipart && (partCount < 1 || partCount > 128)) {
         const message = "Choose a file between 1 byte and 640 MiB.";

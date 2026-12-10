@@ -36,13 +36,15 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 | `/roles`                      | Admin xem danh sách, chi tiết, tạo/sửa/xóa role và gán/gỡ permission qua API.          |
 | `/permissions`                | Admin lọc, xem chi tiết và tạo/sửa/xóa permission qua API.                            |
 | `/parameters`                 | Admin tìm theo key, tạo parameter và sửa value qua API.                          |
-| `/files`                      | Mô phỏng upload trực tiếp, upload bằng URL ký sẵn, upload nhiều phần và tải tệp mẫu. |
+| `/files`                      | Direct Upload và download theo ID gọi API thật. Hai tab S3 dùng dữ liệu demo. |
 
 Users, Roles, Permissions và Parameters quản lý dữ liệu API bằng TanStack Query, dùng phiên đăng nhập hiện tại và hiển thị kết quả thật trong Request / Response. Users lưu chế độ hiển thị và phân trang trong URL. Các trang demo đọc dữ liệu từ [demoStore.js](src/layout/demoStore.js) và đặt lại dữ liệu khi đăng xuất.
 
 Trang Roles gọi `GetAllRoles`, `GetRoleById`, `CreateRole`, `UpdateRole` và `DeleteRole` dưới `/api/v1/Role`. Sheet chi tiết đọc quyền đã gán qua `GET /api/v1/Role/{roleId}/permissions`. Danh mục quyền lấy từ `GET /api/v1/Permission/GetAllPermissions`; gán qua `PATCH /api/v1/Role/{roleId}/permissions` và gỡ qua `DELETE /api/v1/Role/{roleId}/permissions/{permissionId}`. Các thao tác này yêu cầu Admin. Role hệ thống có tên cố định và được phép sửa description cùng danh sách permission.
 
-Trang Files có hai liên kết chạy thử luồng S3 thật khi dùng backend Development với profile HTTPS và cấu hình S3. Trang [`/upload-test`](https://localhost:7005/upload-test) dùng URL ký sẵn cho cả tệp. Trang [`/multipart-upload-test`](https://localhost:7005/multipart-upload-test) chia tệp và tải từng phần bằng URL ký sẵn. Mã HTML của hai trang nằm ở [presign.url.demo](../presign.url.demo/index.html) và [multipart.upload.demo](../multipart.upload.demo/index.html).
+Direct Upload gửi một trường `file` bằng FormData tới `POST /api/v1/Files/buffered`. Backend chọn nơi lưu theo application parameter `FileStorageProvider` có giá trị `Local` hoặc `S3`, với cấu hình storage tương ứng. Sau thành công, dùng Copy ID hoặc Use this ID để tải qua `GET /api/v1/Files/{id}`. Download nhận nội dung thật và tên file từ `Content-Disposition`. Thao tác dùng phiên đăng nhập của console, hiển thị metadata và status thật trong Request / Response.
+
+Hai tab Presigned URL và Multipart Upload có nhãn Demo. Các tab này có liên kết chạy thử luồng S3 thật khi dùng backend Development với profile HTTPS và cấu hình S3. Trang [`/upload-test`](https://localhost:7005/upload-test) dùng URL ký sẵn cho cả tệp. Trang [`/multipart-upload-test`](https://localhost:7005/multipart-upload-test) chia tệp và tải từng phần bằng URL ký sẵn. Mã HTML của hai trang nằm ở [presign.url.demo](../presign.url.demo/index.html) và [multipart.upload.demo](../multipart.upload.demo/index.html).
 
 ## Công nghệ sử dụng
 

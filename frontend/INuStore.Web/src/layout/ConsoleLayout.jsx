@@ -68,7 +68,9 @@ export default function ConsoleLayout() {
               location.pathname === "/permissions" ||
               location.pathname === "/parameters"
                 ? "Live API"
-                : "Demo data"}
+                : location.pathname === "/files"
+                  ? "Direct API / S3 demo"
+                  : "Demo data"}
             </Badge>
           </div>
           <div className="flex min-w-0 items-center gap-2">

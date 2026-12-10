@@ -17,15 +17,19 @@ const api = axios.create({
   validateStatus: () => true,
 });
 
-function handleResponse({ status, data, config }) {
+async function handleResponse({ status, data, config, headers }) {
   if (status === 204) {
     return config.includeResponse ? { data: null, status } : null;
   }
 
   const isHttpSuccess = status >= 200 && status < 300;
+  if (isHttpSuccess && config.responseType === "blob") {
+    return config.includeResponse ? { data, status, headers } : data;
+  }
+  const responseText = data instanceof Blob ? await data.text() : data;
   let result;
   try {
-    result = JSON.parse(data);
+    result = JSON.parse(responseText);
   } catch {
     if (isHttpSuccess) {
       throw new ApiError("The API returned invalid JSON.", { status });
@@ -36,6 +40,7 @@ function handleResponse({ status, data, config }) {
     const message =
       result?.detail ||
       result?.error?.message ||
+      (typeof result === "string" ? result : undefined) ||
       (isHttpSuccess
         ? "The request failed."
         : `The request failed (HTTP ${status}).`);
@@ -68,6 +73,7 @@ export async function apiRequest(
     signal,
     includeResponse = false,
     timeout,
+    responseType = "text",
   } = {},
 ) {
   if (!path.startsWith("/api/")) {
@@ -75,7 +81,10 @@ export async function apiRequest(
   }
 
   const headers = {
-    "Content-Type": body === undefined ? false : "application/json",
+    "Content-Type":
+      body === undefined || body instanceof FormData
+        ? false
+        : "application/json",
   };
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
@@ -85,9 +94,13 @@ export async function apiRequest(
     url: path,
     method,
     headers,
-    data: body === undefined ? undefined : JSON.stringify(body),
+    data:
+      body === undefined || body instanceof FormData
+        ? body
+        : JSON.stringify(body),
     signal,
     includeResponse,
     timeout,
+    responseType,
   });
 }

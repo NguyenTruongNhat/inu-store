@@ -1,4 +1,5 @@
 using FluentValidation;
+using INuStore.Contract.Abstractions.Share;
 using INuStore.Contract.Service.V1.User;
 using INuStore.UseCase.Validation;
 
@@ -32,6 +33,33 @@ public class CreateUserValidator : AbstractValidator<Command.CreateUser>
 }
 
 
+
+internal sealed class GetAllUsersValidator : AbstractValidator<Query.GetAllUsers>
+{
+    public GetAllUsersValidator()
+    {
+        RuleFor(request => request.PageIndex).GreaterThanOrEqualTo(1);
+        RuleFor(request => request.PageSize)
+            .InclusiveBetween(1, PagedResult<Response.UserResponse>.UpperPageSize);
+
+        RuleFor(request => request.PageIndex)
+            .Must((request, pageIndex) => (long)pageIndex * request.PageSize <= int.MaxValue)
+            .WithMessage("PageIndex multiplied by PageSize must not exceed Int32.MaxValue.");
+    }
+}
+
+internal sealed class GetUsersLazyValidator : AbstractValidator<Query.GetUsersLazy>
+{
+    public GetUsersLazyValidator()
+    {
+        RuleFor(request => request.PageSize)
+            .InclusiveBetween(1, PagedResult<Response.UserResponse>.UpperPageSize);
+
+        RuleFor(request => request.AfterId)
+            .Must(afterId => afterId is null or > 0)
+            .WithMessage("AfterId must be greater than 0 when provided.");
+    }
+}
 
 public class GetUserByIdValidator : AbstractValidator<Query.GetUserById>
 {

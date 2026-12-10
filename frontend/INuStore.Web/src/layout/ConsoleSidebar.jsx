@@ -1,0 +1,95 @@
+import {
+  FolderOpen,
+  KeyRound,
+  LayoutDashboard,
+  Package,
+  Shield,
+  SlidersHorizontal,
+  Users,
+} from "lucide-react";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { selectIsAdmin, useAuthStore } from "@/features/auth/sessionStore.js";
+import { NavLink } from "react-router";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
+
+const groups = [
+  { items: [{ path: "/", title: "Overview", icon: LayoutDashboard }] },
+  {
+    title: "Administration",
+    items: [
+      { path: "/users", title: "Users", icon: Users, adminOnly: true },
+      { path: "/roles", title: "Roles", icon: Shield, adminOnly: true },
+      { path: "/permissions", title: "Permissions", icon: KeyRound },
+      { path: "/parameters", title: "Parameters", icon: SlidersHorizontal },
+    ],
+  },
+  {
+    title: "Tools",
+    items: [{ path: "/files", title: "Files", icon: FolderOpen }],
+  },
+];
+
+export default function ConsoleSidebar() {
+  const { setOpenMobile } = useSidebar();
+  const isAdmin = useAuthStore(selectIsAdmin);
+  return (
+    <Sidebar>
+      <SidebarHeader className="px-4 py-4">
+        <NavLink
+          to="/"
+          onClick={() => setOpenMobile(false)}
+          className="flex w-fit items-center gap-3 rounded-md"
+        >
+          <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
+            <Package className="size-5" aria-hidden="true" />
+          </span>
+          <span>
+            <strong className="block text-sm">INuStore</strong>
+            <span className="block text-xs text-muted-foreground">
+              Demo console
+            </span>
+          </span>
+        </NavLink>
+      </SidebarHeader>
+      <SidebarContent>
+        <nav aria-label="Console navigation">
+          {groups.map(({ title, items }) => (
+            <SidebarGroup key={title ?? "overview"}>
+              {title && <SidebarGroupLabel>{title}</SidebarGroupLabel>}
+              <SidebarMenu>
+                {items
+                  .filter(({ adminOnly }) => !adminOnly || isAdmin)
+                  .map(({ path, title, icon: Icon }) => (
+                    <SidebarMenuItem key={path}>
+                      <SidebarMenuButton
+                        asChild
+                        className="min-h-9 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold max-md:min-h-11"
+                      >
+                        <NavLink
+                          to={path}
+                          end={path === "/"}
+                          onClick={() => setOpenMobile(false)}
+                        >
+                          <Icon aria-hidden="true" />
+                          <span>{title}</span>
+                        </NavLink>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
+        </nav>
+      </SidebarContent>
+    </Sidebar>
+  );
+}

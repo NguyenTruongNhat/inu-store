@@ -1,0 +1,83 @@
+# INuStore Web
+
+INuStore Web là ứng dụng React để thực hành các luồng quản trị của INuStore, từ đăng nhập đến quản lý người dùng, vai trò, quyền, tham số và tệp. Đăng ký, đăng nhập, làm mới phiên và đăng xuất gọi ASP.NET Core API. Các thao tác trong console chạy trên dữ liệu demo trong trình duyệt.
+
+## Chạy trên máy local
+
+Cài Node.js và npm. Có thể bắt đầu với Node.js 24.x, tương thích với yêu cầu của các công cụ trong [package-lock.json](package-lock.json).
+
+**Terminal backend.** Chuẩn bị .NET SDK 10 và cấu hình kết nối SQL Server, Redis cùng các giá trị JWT. Tên biến môi trường nằm trong [hướng dẫn repository](../../AGENTS.md#9-security-and-config). Xác nhận database đích trước khi chạy vì API ở môi trường Development tự áp dụng migration khi khởi động. Từ thư mục gốc repository, chạy:
+
+```powershell
+dotnet run --project src/INuStore.API/INuStore.API.csproj --launch-profile http
+```
+
+Profile `http` mở API tại `http://localhost:6000`, đúng địa chỉ mặc định của Vite proxy. Dùng profile `https` khi cần mở các liên kết demo upload trên cổng 7005.
+
+**Terminal frontend.** Từ thư mục gốc repository, chạy:
+
+```powershell
+cd frontend/INuStore.Web
+npm ci
+npm run dev
+```
+
+Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173](http://localhost:5173). Đăng nhập bằng tài khoản INuStore hoặc tạo tài khoản ở `/register`. Dùng tài khoản có vai trò `Admin` khi cần thử các màn hình dành cho Admin.
+
+[.env](.env) đặt `API_PROXY_TARGET=http://localhost:6000`. Khi trình duyệt gửi request tới `/api/…`, Vite chuyển tiếp request sang địa chỉ này theo [vite.config.js](vite.config.js). Để dùng backend Development ở cổng khác hoặc backend mô phỏng, đổi `API_PROXY_TARGET` rồi khởi động lại Vite. Nếu Vite dùng cổng khác 5173, truy cập đúng URL terminal hiển thị. Với request gọi thẳng sang API, CORS của backend Development hiện cho phép origin `http://localhost:5173`. [Cấu hình API](../../src/INuStore.API/Program.cs)
+
+## Các màn hình hiện có
+
+| Đường dẫn                     | Có thể thử                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| `/login`, `/register`         | Đăng nhập và tạo tài khoản qua API.                                                  |
+| `/`                           | Tổng quan console sau khi đăng nhập.                                                 |
+| `/users`, `/users/:userId`    | Admin xem danh sách theo trang hoặc tải thêm, xem chi tiết và thử gán vai trò.       |
+| `/roles`                      | Admin xem danh sách, mở chi tiết và thực hành quản lý vai trò.                       |
+| `/permissions`, `/parameters` | Admin thực hành quản lý quyền và tham số ứng dụng.                                   |
+| `/files`                      | Mô phỏng upload trực tiếp, upload bằng URL ký sẵn, upload nhiều phần và tải tệp mẫu. |
+
+Console đọc dữ liệu từ [demoStore.js](src/layout/demoStore.js). Ví dụ, khi Admin gán vai trò trong trang chi tiết Users, thay đổi được giữ trong bộ nhớ của tab và bảng Request / Response hiển thị kết quả mô phỏng. Tải lại trang hoặc đăng xuất sẽ đặt lại dữ liệu demo. Users lưu chế độ hiển thị và phân trang trong URL.
+
+Trang Files có hai liên kết chạy thử luồng S3 thật khi dùng backend Development với profile HTTPS và cấu hình S3. Trang [`/upload-test`](https://localhost:7005/upload-test) dùng URL ký sẵn cho cả tệp. Trang [`/multipart-upload-test`](https://localhost:7005/multipart-upload-test) chia tệp và tải từng phần bằng URL ký sẵn. Mã HTML của hai trang nằm ở [presign.url.demo](../presign.url.demo/index.html) và [multipart.upload.demo](../multipart.upload.demo/index.html).
+
+## Công nghệ sử dụng
+
+| Công nghệ                              | Vai trò trong project                                                                                                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JavaScript, JSX, React 19              | Xây dựng màn hình và component. JSX cho phép mô tả giao diện trong code JavaScript.                                                                                   |
+| Vite 8, npm                            | Cài dependency từ lockfile, chạy dev server và đóng gói bản build.                                                                                                    |
+| React Router 7                         | Ánh xạ URL tới màn hình, chuyển về Login khi thiếu phiên và tải phần lớn màn hình theo route.                                                                         |
+| Tailwind CSS 4, shadcn/ui (Radix Nova) | Định kiểu và cung cấp component UI như bảng, sidebar, form và hộp thoại. Lucide cung cấp icon, Sonner hiển thị thông báo ngắn.                                        |
+| Axios, TanStack Query 5                | Axios gửi request và chuẩn hóa lỗi HTTP hoặc lỗi trong `Result` của backend. TanStack Query có client dùng chung và đang điều phối request đăng ký qua `useMutation`. |
+| React Hook Form, Zod                   | Quản lý dữ liệu và kiểm tra đầu vào cho Login và Register.                                                                                                            |
+| Zustand 5                              | Giữ dữ liệu demo và phiên đăng nhập dùng chung giữa các màn hình.                                                                                                     |
+| ESLint, Prettier                       | Kiểm tra code và định dạng.                                                                                                                                           |
+
+Phiên bản khai báo và danh sách script nằm trong [package.json](package.json).
+
+## Đọc code theo một luồng
+
+1. Mở [main.jsx](src/main.jsx) để xem router, Query Client, thông báo Sonner và phần theo dõi phiên được khởi tạo ở đâu.
+2. Mở [routes.jsx](src/routes.jsx) để tìm component ứng với URL. `ConsoleEntry` kiểm tra phiên trước khi hiển thị [ConsoleLayout.jsx](src/layout/ConsoleLayout.jsx).
+3. Theo luồng đăng nhập từ [LoginPage.jsx](src/features/auth/LoginPage.jsx) qua [loginSchema.js](src/features/auth/loginSchema.js) sang [session.js](src/features/auth/session.js). [api.js](src/lib/api.js) gửi `POST /api/v1/Auth/Login` qua Vite proxy tới [AuthController.cs](../../src/INuStore.API/Controllers/AuthController.cs). Đăng ký đi qua [RegisterPage.jsx](src/features/auth/RegisterPage.jsx) và `POST /api/v1/Auth/Register`. Đăng ký thành công sẽ chuyển về Login với username điền sẵn.
+4. Mở [UsersPage.jsx](src/features/users/UsersPage.jsx) để xem cách màn hình đọc dữ liệu từ Zustand và đồng bộ phân trang vào URL. Component tái sử dụng nằm trong [src/components](src/components), component shadcn/ui nằm trong [src/components/ui](src/components/ui), theme nằm trong [index.css](src/index.css). Alias `@/` trỏ vào `src/`.
+
+## Phiên đăng nhập và request có xác thực
+
+- [sessionStore.js](src/features/auth/sessionStore.js) dùng Zustand persist lưu access token, refresh token và hạn refresh vào `localStorage` dưới key `inustore-auth`. F5 khôi phục phiên khi storage dùng được. Nếu storage bị chặn, phiên chỉ tồn tại trong bộ nhớ của tab. JavaScript chạy trên cùng origin có thể đọc token trong storage, nên đây là cách lưu phiên của môi trường học tập.
+- [session.js](src/features/auth/session.js) gọi `POST /api/v1/Auth/RefreshToken` khi access token hết hạn và tab đang hiển thị. App kiểm tra lại khi người dùng quay về tab. Backend cấp hạn refresh 7 ngày sau mỗi lần đăng nhập hoặc làm mới thành công. Đăng xuất gửi `POST /api/v1/Auth/RevokeToken` rồi xóa phiên cục bộ.
+- Khi nối một màn hình với API JSON cần xác thực, dùng `authenticatedRequest` trong `session.js`. Hàm này gắn `Authorization: Bearer` và có thể gửi lại request một lần sau `401` nếu phiên được làm mới. Console đọc vai trò từ claim JWT để điều chỉnh giao diện. API chịu trách nhiệm kiểm tra quyền khi nhận request.
+
+## Lệnh kiểm tra
+
+Chạy trong `frontend/INuStore.Web`.
+
+| Lệnh                   | Kết quả                                       |
+| ---------------------- | --------------------------------------------- |
+| `npm run lint`         | Kiểm tra code với ESLint.                     |
+| `npm run format:check` | Kiểm tra định dạng JS, JSX, CSS và HTML.      |
+| `npm run build`        | Tạo bản build trong `dist/`.                  |
+| `npm run preview`      | Mở bản build để xem local sau khi chạy build. |
+
+Để kiểm tra thủ công, thử đăng ký, đăng nhập, tải lại trang và đăng xuất. Mở tab Network trong DevTools khi thử luồng Auth để đối chiếu request với ứng dụng. Có thể xem hợp đồng API ở [Swagger UI](http://localhost:6000/swagger/index.html) khi backend chạy profile `http`. Khi sửa code frontend, xem thêm [quy ước của project](AGENTS.md).

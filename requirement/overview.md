@@ -65,6 +65,7 @@ Mục tiêu: Ôn tập CRUD, Entity Relationships, LINQ và EF Core.
 - [x] **2.10** Kiểm tra trùng email và username.
 - [ ] **2.11** Áp dụng optimistic concurrency khi cập nhật.
 - [ ] **2.12** Ghi nhận CreatedAt, UpdatedAt, CreatedBy, UpdatedBy.
+- [x] **2.13** Phân trang .
 
 ### Phase 03 — Authentication
 

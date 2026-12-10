@@ -35,7 +35,7 @@ npm run format:check
 | State | React state |
 | API | Axios qua lớp gọi API chung `src/lib/api.js`. Dùng client sinh từ OpenAPI sau khi công cụ được duyệt. |
 | Cache dữ liệu API | TanStack Query với client dùng chung trong `src/lib/queryClient.js` |
-| Form | HTML constraint validation và validation từ backend |
+| Form | Register dùng React Hook Form, Zod và validation từ backend. Các form demo dùng HTML constraint validation. |
 | Lint | ESLint hiện có |
 
 - **KHÔNG thêm, thay hoặc tự nâng cấp thư viện khi chưa hỏi chủ dự án.** Kiểm tra `package.json` trước khi dùng hoặc cài React Router.
@@ -84,7 +84,7 @@ plaining/            # Kế hoạch theo phase, giữ nguyên tên thư mục
 ## 7. UI và form
 
 - Tìm component hiện có trước khi tạo mới. Ưu tiên HTML gốc, nhãn trường hiển thị và focus rõ khi dùng bàn phím.
-- Áp dụng ràng buộc đầu vào theo DTO và validator backend. Dùng HTML constraint validation trong Phase 02 và đưa lỗi API về trường tương ứng khi xác định được.
+- Áp dụng ràng buộc đầu vào theo DTO và validator backend. Đặt schema Zod cạnh form trong file riêng. Đưa lỗi API về trường tương ứng khi xác định được.
 - Khai báo schema cho từng form sau khi chủ dự án duyệt công cụ schema validation. Giữ quy tắc kiểm tra ở một chỗ cho mỗi form.
 - Khóa gửi lặp khi request đang chạy. Giữ dữ liệu có thể sửa lại khi form báo lỗi.
 
@@ -124,5 +124,4 @@ plaining/            # Kế hoạch theo phase, giữ nguyên tên thư mục
 ## TODO cần chốt
 
 - **TODO:** Chọn generator OpenAPI, nguồn spec, thư mục đầu ra và lệnh sinh client.
-- **TODO:** Chọn cách schema validation phù hợp với JavaScript và form hiện tại.
 - **TODO:** Chốt công cụ và lệnh test, typecheck nếu cần bổ sung.

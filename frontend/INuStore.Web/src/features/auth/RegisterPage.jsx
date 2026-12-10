@@ -1,76 +1,102 @@
-import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Field } from "@/components/PreviewUI.jsx";
-import { requestPreview, waitForPreview } from "@/layout/demoData.js";
+import { ApiError } from "@/lib/api.js";
+import {
+  getRegistrationErrors,
+  registerAccount,
+  registerRoute,
+} from "./api.js";
 import AuthLayout from "./AuthLayout.jsx";
+import { passwordHint, registerSchema } from "./registerSchema.js";
 
-const fieldMessages = {
-  username: "Use 3–50 ASCII letters, digits, periods, underscores, or hyphens.",
-  email: "Enter a valid email address of up to 254 characters.",
-  password: "Use 8–72 ASCII letters or digits.",
-};
-
-export default function RegisterPage({ registered, onRegister }) {
+export default function RegisterPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const returnTo = location.state?.returnTo;
-  const [pending, setPending] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [generalError, setGeneralError] = useState("");
   const [preview, setPreview] = useState(null);
+  const submitting = useRef(false);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { userName: "", email: "", password: "" },
+  });
+  const mutation = useMutation({
+    mutationFn: registerAccount,
+    retry: false,
+    networkMode: "always",
+    gcTime: 0,
+  });
 
-  function checkField(event) {
-    const { name, validity } = event.target;
-    setErrors((current) => ({
-      ...current,
-      [name]: validity.valid ? "" : fieldMessages[name],
-    }));
-  }
+  async function submit(values) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setPreview(null);
+    const startedAt = performance.now();
 
-  async function submit(event, scenario) {
-    event.preventDefault();
-    if (pending) return;
-    const data = new FormData(event.currentTarget);
-    const name = data.get("username");
-    setPending(true);
-    setGeneralError("");
-    setErrors({});
-    await waitForPreview();
-    setPending(false);
-    const route = "/api/v1/Auth/Register";
-    if (scenario === "connection") {
-      const message = "Simulated connection error. Please try again.";
-      setGeneralError(message);
-      setPreview(requestPreview("POST", route, 503, message));
-      return;
+    function requestDetails(status, isSuccess) {
+      return {
+        live: true,
+        method: "POST",
+        route: registerRoute,
+        status,
+        durationMs: Math.round(performance.now() - startedAt),
+        response: { isSuccess },
+      };
     }
-    if (
-      scenario === "invalid" ||
-      ["demo.admin", "demo.manager", ...registered].some(
-        (item) => item.toLowerCase() === name.toLowerCase(),
-      )
-    ) {
-      const message = "This username is already taken.";
-      setErrors({ username: message });
-      setPreview(requestPreview("POST", route, 409, message));
-      return;
+
+    try {
+      const { status } = await mutation.mutateAsync(values);
+      reset();
+      navigate("/login", {
+        replace: true,
+        state: {
+          name: values.userName,
+          returnTo,
+          notice: "Account created successfully.",
+          preview: requestDetails(status, true),
+        },
+      });
+    } catch (error) {
+      const { fields, message } = getRegistrationErrors(error);
+      for (const [index, [field, fieldMessage]] of Object.entries(
+        fields,
+      ).entries()) {
+        setError(
+          field,
+          { type: "server", message: fieldMessage },
+          { shouldFocus: index === 0 },
+        );
+      }
+      if (message) {
+        setError("root.server", { type: "server", message });
+      }
+      setPreview(
+        requestDetails(
+          error instanceof ApiError ? error.status : undefined,
+          false,
+        ),
+      );
+    } finally {
+      mutation.reset();
+      submitting.current = false;
     }
-    onRegister(name);
-    navigate("/login", {
-      replace: true,
-      state: {
-        name,
-        returnTo,
-        notice: "Registration successful",
-        preview: requestPreview("POST", route, 200, { userName: name }),
-      },
-    });
   }
 
   return (
     <AuthLayout
       title="Register"
-      description="Create a demo account to try signing in."
+      description="Create an INuStore account."
+      demo={false}
+      noValidate
       alternate={
         <>
           Already have an account?{" "}
@@ -79,52 +105,33 @@ export default function RegisterPage({ registered, onRegister }) {
           </Link>
         </>
       }
-      onSubmit={submit}
-      pending={pending}
+      onSubmit={(event) => handleSubmit(submit)(event)}
+      pending={isSubmitting || mutation.isPending}
       busyLabel="Registering…"
-      error={generalError}
+      error={errors.root?.server?.message}
       preview={preview}
     >
-      <Field label="Username" error={errors.username}>
-        <input
-          name="username"
-          autoComplete="username"
-          minLength={3}
-          maxLength={50}
-          pattern={"[A-Za-z0-9._\\-]{3,50}"}
-          required
-          onInvalid={checkField}
-          onChange={checkField}
-        />
+      <Field label="Username" error={errors.userName?.message}>
+        <input autoComplete="username" required {...register("userName")} />
       </Field>
-      <Field label="Email" error={errors.email}>
+      <Field label="Email" error={errors.email?.message}>
         <input
-          name="email"
           type="email"
           autoComplete="email"
-          maxLength={254}
           required
-          onInvalid={checkField}
-          onChange={checkField}
+          {...register("email")}
         />
       </Field>
       <Field
         label="Password"
-        hint={fieldMessages.password}
-        error={
-          errors.password && "The password does not meet the requirements."
-        }
+        hint={passwordHint}
+        error={errors.password?.message}
       >
         <input
-          name="password"
           type="password"
           autoComplete="new-password"
-          minLength={8}
-          maxLength={72}
-          pattern="[A-Za-z0-9]{8,72}"
           required
-          onInvalid={checkField}
-          onChange={checkField}
+          {...register("password")}
         />
       </Field>
     </AuthLayout>

@@ -17,9 +17,9 @@ const api = axios.create({
   validateStatus: () => true,
 });
 
-function handleResponse({ status, data }) {
+function handleResponse({ status, data, config }) {
   if (status === 204) {
-    return null;
+    return config.includeResponse ? { data: null, status } : null;
   }
 
   const isHttpSuccess = status >= 200 && status < 300;
@@ -46,7 +46,7 @@ function handleResponse({ status, data }) {
     });
   }
 
-  return result;
+  return config.includeResponse ? { data: result, status } : result;
 }
 
 api.interceptors.response.use(handleResponse, (error) => {
@@ -61,7 +61,7 @@ api.interceptors.response.use(handleResponse, (error) => {
 
 export async function apiRequest(
   path,
-  { method = "GET", body, accessToken, signal } = {},
+  { method = "GET", body, accessToken, signal, includeResponse = false } = {},
 ) {
   if (!path.startsWith("/api/")) {
     throw new TypeError("API paths must start with /api/.");
@@ -80,5 +80,6 @@ export async function apiRequest(
     headers,
     data: body === undefined ? undefined : JSON.stringify(body),
     signal,
+    includeResponse,
   });
 }

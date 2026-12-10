@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import ConsoleLayout from "./layout/ConsoleLayout.jsx";
 import LoginPage from "./features/auth/LoginPage.jsx";
-import RegisterPage from "./features/auth/RegisterPage.jsx";
 import OverviewPage from "./features/overview/OverviewPage.jsx";
 import UsersPage from "./features/users/UsersPage.jsx";
 import UserDetailPage from "./features/users/UserDetailPage.jsx";
@@ -11,6 +10,8 @@ import PermissionPage from "./features/permissions/PermissionPage.jsx";
 import ParameterPage from "./features/parameters/ParameterPage.jsx";
 import FilesPage from "./features/files/FilesPage.jsx";
 import { PageHeading } from "./components/PreviewUI.jsx";
+
+const RegisterPage = lazy(() => import("./features/auth/RegisterPage.jsx"));
 
 function ConsoleEntry({ account, onLogout }) {
   const location = useLocation();
@@ -29,7 +30,6 @@ function ConsoleEntry({ account, onLogout }) {
 
 export default function App() {
   const [account, setAccount] = useState(null);
-  const [registered, setRegistered] = useState([]);
 
   return (
     <Routes>
@@ -37,10 +37,15 @@ export default function App() {
       <Route
         path="/register"
         element={
-          <RegisterPage
-            registered={registered}
-            onRegister={(name) => setRegistered([...registered, name])}
-          />
+          <Suspense
+            fallback={
+              <main className="standalone" aria-busy="true">
+                Loading registration…
+              </main>
+            }
+          >
+            <RegisterPage />
+          </Suspense>
         }
       />
       <Route

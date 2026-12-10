@@ -1,6 +1,6 @@
 # INuStore Web
 
-Bản xem trước bằng React và Vite chạy với dữ liệu minh họa trong trình duyệt. Phiên đăng nhập và dữ liệu chỉnh sửa của console được đặt lại khi tải lại trang.
+Frontend React và Vite có form đăng ký kết nối API thật. Đăng nhập và các màn hình console dùng dữ liệu minh họa trong trình duyệt. Phiên demo và dữ liệu chỉnh sửa của console được đặt lại khi tải lại trang.
 
 ## Chạy frontend
 
@@ -31,7 +31,7 @@ Mở địa chỉ Vite in ra terminal, mặc định là `http://localhost:5173`
 
 ## Cấu hình API
 
-`src/lib/api.js` cung cấp `apiRequest` để gọi các endpoint JSON qua đường dẫn tương đối `/api/...`. Import hàm từ `@/lib/api.js`. Interceptor Axios trả nguyên JSON thành công và chuyển lỗi HTTP hoặc `Result` thất bại thành `ApiError`. Các màn hình hiện dùng dữ liệu minh họa.
+`src/lib/api.js` cung cấp `apiRequest` để gọi các endpoint JSON qua đường dẫn tương đối `/api/...`. Import hàm từ `@/lib/api.js`. Interceptor Axios trả nguyên JSON thành công và chuyển lỗi HTTP hoặc `Result` thất bại thành `ApiError`.
 
 Khi chạy `npm run dev`, Vite chuyển tiếp `/api` tới địa chỉ trong `API_PROXY_TARGET` của file `.env`, mặc định là `http://localhost:6000`. Nếu backend dùng địa chỉ khác, đặt biến này trong `.env.local` rồi khởi động lại Vite.
 
@@ -40,6 +40,8 @@ Khi chạy `npm run dev`, Vite chuyển tiếp `/api` tới địa chỉ trong `
 ```powershell
 dotnet run --project src/INuStore.API/INuStore.API.csproj --launch-profile http
 ```
+
+Mở `/register` và điền username, email và mật khẩu để gọi `POST /api/v1/Auth/Register`. Khi API tạo tài khoản thành công, frontend chuyển tới `/login` và điền sẵn username. Trang đăng nhập vẫn dùng phiên demo. Panel Request / Response của đăng ký hiển thị HTTP status, thời gian và tóm tắt kết quả.
 
 ## Tailwind CSS
 

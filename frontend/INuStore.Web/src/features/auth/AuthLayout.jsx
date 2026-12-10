@@ -14,6 +14,8 @@ export default function AuthLayout({
   notice,
   error,
   preview,
+  demo = true,
+  noValidate = false,
 }) {
   const [scenario, setScenario] = useState("normal");
 
@@ -26,12 +28,14 @@ export default function AuthLayout({
         INuStore <span className="brand-caption">API Demo Console</span>
       </Link>
       <section className="auth-card">
-        <span className="demo-label">Demo data</span>
+        {demo && <span className="demo-label">Demo data</span>}
         <h1>{title}</h1>
         <p className="hint">{description}</p>
         <form
           className="form-stack"
-          onSubmit={(event) => onSubmit(event, scenario)}
+          noValidate={noValidate}
+          aria-busy={pending}
+          onSubmit={demo ? (event) => onSubmit(event, scenario) : onSubmit}
         >
           {notice && <Feedback type="success">{notice}</Feedback>}
           {error && <Feedback type="error">{error}</Feedback>}
@@ -39,27 +43,25 @@ export default function AuthLayout({
           <button className="primary" type="submit" disabled={pending}>
             {pending ? busyLabel : title}
           </button>
-          <div className="inline-control auth-scenario">
-            <label htmlFor="auth-scenario">Scenario</label>
-            <select
-              id="auth-scenario"
-              value={scenario}
-              onChange={(event) => setScenario(event.target.value)}
-              disabled={pending}
-            >
-              <option value="normal">Default</option>
-              <option value="invalid">
-                {title === "Sign in"
-                  ? "Invalid credentials"
-                  : "Username already taken"}
-              </option>
-              <option value="connection">Connection error</option>
-            </select>
-          </div>
+          {demo && (
+            <div className="inline-control auth-scenario">
+              <label htmlFor="auth-scenario">Scenario</label>
+              <select
+                id="auth-scenario"
+                value={scenario}
+                onChange={(event) => setScenario(event.target.value)}
+                disabled={pending}
+              >
+                <option value="normal">Default</option>
+                <option value="invalid">Invalid credentials</option>
+                <option value="connection">Connection error</option>
+              </select>
+            </div>
+          )}
         </form>
         <p className="auth-alternate">{alternate}</p>
       </section>
-      <RequestPanel preview={preview} />
+      <RequestPanel preview={preview} live={!demo} />
     </main>
   );
 }

@@ -14,13 +14,18 @@ const example = requestPreview(
   },
 );
 
-export default function RequestPanel({ preview, sample = false }) {
+export default function RequestPanel({
+  preview,
+  sample = false,
+  live = false,
+}) {
   const entry = preview ?? (sample ? example : null);
+  const isLive = entry?.live ?? live;
 
   return (
     <details className="request-panel">
       <summary>
-        Request / Response <span>Demo data</span>
+        Request / Response <span>{isLive ? "Live API" : "Demo data"}</span>
       </summary>
       <div className="request-body">
         {entry ? (
@@ -40,20 +45,28 @@ export default function RequestPanel({ preview, sample = false }) {
               </div>
               <div>
                 <dt>HTTP status</dt>
-                <dd>{entry.status}</dd>
+                <dd>{entry.status ?? "No response"}</dd>
               </div>
               <div>
-                <dt>Sample duration</dt>
-                <dd>420 ms</dd>
+                <dt>{isLive ? "Duration" : "Sample duration"}</dt>
+                <dd>{isLive ? entry.durationMs : 420} ms</dd>
               </div>
             </dl>
-            <pre tabIndex={0} aria-label="Sample JSON response" role="region">
+            <pre
+              tabIndex={0}
+              aria-label={
+                isLive ? "JSON response summary" : "Sample JSON response"
+              }
+              role="region"
+            >
               <code>{JSON.stringify(entry.response, null, 2)}</code>
             </pre>
           </>
         ) : (
           <p className="hint">
-            Perform an action to see its simulated response.
+            {isLive
+              ? "Submit the form to see the API response summary."
+              : "Perform an action to see its simulated response."}
           </p>
         )}
       </div>

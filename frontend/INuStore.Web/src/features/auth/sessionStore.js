@@ -88,6 +88,8 @@ export function readSession(tokens) {
   }
 }
 
+export const selectIsAdmin = (state) => state.session?.account.role === "Admin";
+
 export const useAuthStore = create(
   persist(
     (set) => ({

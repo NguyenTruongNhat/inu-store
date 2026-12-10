@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { PageHeading } from "@/components/ConsolePage.jsx";
+import { selectIsAdmin, useAuthStore } from "@/features/auth/sessionStore.js";
 import {
   Card,
   CardDescription,
@@ -21,12 +22,14 @@ const features = [
     title: "Users",
     text: "Browse accounts and manage user roles.",
     icon: Users,
+    adminOnly: true,
   },
   {
     to: "/roles",
     title: "Roles",
     text: "Manage roles and their permissions.",
     icon: Shield,
+    adminOnly: true,
   },
   {
     to: "/permissions",
@@ -49,6 +52,7 @@ const features = [
 ];
 
 export default function OverviewPage() {
+  const isAdmin = useAuthStore(selectIsAdmin);
   return (
     <>
       <PageHeading
@@ -59,23 +63,25 @@ export default function OverviewPage() {
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
         aria-label="Features"
       >
-        {features.map(({ to, title, text, icon: Icon }) => (
-          <Link className="group rounded-xl" key={to} to={to}>
-            <Card className="h-full transition-colors group-hover:bg-accent">
-              <CardHeader className="gap-2">
-                <div className="mb-1 flex items-start justify-between">
-                  <Icon className="size-5" aria-hidden="true" />
-                  <ArrowUpRight
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </div>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{text}</CardDescription>
-              </CardHeader>
-            </Card>
-          </Link>
-        ))}
+        {features
+          .filter(({ adminOnly }) => !adminOnly || isAdmin)
+          .map(({ to, title, text, icon: Icon }) => (
+            <Link className="group rounded-xl" key={to} to={to}>
+              <Card className="h-full transition-colors group-hover:bg-accent">
+                <CardHeader className="gap-2">
+                  <div className="mb-1 flex items-start justify-between">
+                    <Icon className="size-5" aria-hidden="true" />
+                    <ArrowUpRight
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <CardTitle>{title}</CardTitle>
+                  <CardDescription>{text}</CardDescription>
+                </CardHeader>
+              </Card>
+            </Link>
+          ))}
       </nav>
     </>
   );

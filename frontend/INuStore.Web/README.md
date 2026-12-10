@@ -28,14 +28,14 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 
 ## Các màn hình hiện có
 
-| Đường dẫn                     | Có thể thử                                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `/login`, `/register`         | Đăng nhập và tạo tài khoản qua API.                                                         |
-| `/`                           | Tổng quan console sau khi đăng nhập.                                                        |
-| `/users`, `/users/:userId`    | Xem danh sách theo trang hoặc tải thêm, xem chi tiết, thử gán vai trò bằng tài khoản Admin. |
-| `/roles`                      | Admin xem danh sách và thực hành quản lý vai trò. Manager có thể tra cứu theo ID.           |
-| `/permissions`, `/parameters` | Admin thực hành quản lý quyền và tham số ứng dụng.                                          |
-| `/files`                      | Mô phỏng upload trực tiếp, upload bằng URL ký sẵn, upload nhiều phần và tải tệp mẫu.        |
+| Đường dẫn                     | Có thể thử                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| `/login`, `/register`         | Đăng nhập và tạo tài khoản qua API.                                                  |
+| `/`                           | Tổng quan console sau khi đăng nhập.                                                 |
+| `/users`, `/users/:userId`    | Admin xem danh sách theo trang hoặc tải thêm, xem chi tiết và thử gán vai trò.       |
+| `/roles`                      | Admin xem danh sách, mở chi tiết và thực hành quản lý vai trò.                       |
+| `/permissions`, `/parameters` | Admin thực hành quản lý quyền và tham số ứng dụng.                                   |
+| `/files`                      | Mô phỏng upload trực tiếp, upload bằng URL ký sẵn, upload nhiều phần và tải tệp mẫu. |
 
 Console đọc dữ liệu từ [demoStore.js](src/layout/demoStore.js). Ví dụ, khi Admin gán vai trò trong trang chi tiết Users, thay đổi được giữ trong bộ nhớ của tab và bảng Request / Response hiển thị kết quả mô phỏng. Tải lại trang hoặc đăng xuất sẽ đặt lại dữ liệu demo. Users lưu chế độ hiển thị và phân trang trong URL.
 

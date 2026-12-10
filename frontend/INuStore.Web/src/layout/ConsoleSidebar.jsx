@@ -8,6 +8,7 @@ import {
   Users,
 } from "lucide-react";
 import { useSidebar } from "@/hooks/use-sidebar";
+import { selectIsAdmin, useAuthStore } from "@/features/auth/sessionStore.js";
 import { NavLink } from "react-router";
 import {
   Sidebar,
@@ -25,8 +26,8 @@ const groups = [
   {
     title: "Administration",
     items: [
-      { path: "/users", title: "Users", icon: Users },
-      { path: "/roles", title: "Roles", icon: Shield },
+      { path: "/users", title: "Users", icon: Users, adminOnly: true },
+      { path: "/roles", title: "Roles", icon: Shield, adminOnly: true },
       { path: "/permissions", title: "Permissions", icon: KeyRound },
       { path: "/parameters", title: "Parameters", icon: SlidersHorizontal },
     ],
@@ -39,6 +40,7 @@ const groups = [
 
 export default function ConsoleSidebar() {
   const { setOpenMobile } = useSidebar();
+  const isAdmin = useAuthStore(selectIsAdmin);
   return (
     <Sidebar>
       <SidebarHeader className="px-4 py-4">
@@ -64,23 +66,25 @@ export default function ConsoleSidebar() {
             <SidebarGroup key={title ?? "overview"}>
               {title && <SidebarGroupLabel>{title}</SidebarGroupLabel>}
               <SidebarMenu>
-                {items.map(({ path, title, icon: Icon }) => (
-                  <SidebarMenuItem key={path}>
-                    <SidebarMenuButton
-                      asChild
-                      className="min-h-9 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold max-md:min-h-11"
-                    >
-                      <NavLink
-                        to={path}
-                        end={path === "/"}
-                        onClick={() => setOpenMobile(false)}
+                {items
+                  .filter(({ adminOnly }) => !adminOnly || isAdmin)
+                  .map(({ path, title, icon: Icon }) => (
+                    <SidebarMenuItem key={path}>
+                      <SidebarMenuButton
+                        asChild
+                        className="min-h-9 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold max-md:min-h-11"
                       >
-                        <Icon aria-hidden="true" />
-                        <span>{title}</span>
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                        <NavLink
+                          to={path}
+                          end={path === "/"}
+                          onClick={() => setOpenMobile(false)}
+                        >
+                          <Icon aria-hidden="true" />
+                          <span>{title}</span>
+                        </NavLink>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
               </SidebarMenu>
             </SidebarGroup>
           ))}

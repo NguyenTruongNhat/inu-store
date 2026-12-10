@@ -7,17 +7,15 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace INuStore.API.Controllers;
 
-[Authorize]
+[Authorize(Roles = nameof(RoleType.Admin))]
 [ApiVersion("1")]
 public class RoleController(IRoleService roleService) : ApiController
 {
     [HttpGet("GetAllRoles")]
-    [Authorize(Roles = nameof(RoleType.Admin))]
     public async Task<IActionResult> GetAllRoles(CancellationToken cancellationToken = default)
         => Ok(await roleService.GetAllRoles(cancellationToken));
 
     [HttpGet("GetRoleById")]
-    [Authorize(Roles = nameof(RoleType.Manager))]
     [Validate<Query.GetRoleById>]
     public async Task<IActionResult> GetRoleById([FromQuery] Query.GetRoleById request, CancellationToken cancellationToken = default)
         => Ok(await roleService.GetRoleById(request, cancellationToken));
@@ -33,7 +31,6 @@ public class RoleController(IRoleService roleService) : ApiController
         => Ok(await roleService.UpdateRole(request, cancellationToken));
 
     [HttpPatch("{roleId:int}/permissions")]
-    //[Authorize(Roles = nameof(RoleType.Admin))]
     [Validate<Request.RoleIdRoute>]
     [Validate<Command.AssignPermissions>]
     public async Task<IActionResult> AssignPermissions([FromRoute] Request.RoleIdRoute route, [FromBody] Command.AssignPermissions request,
@@ -41,10 +38,8 @@ public class RoleController(IRoleService roleService) : ApiController
         => Ok(await roleService.AssignPermissions(route.RoleId, request, cancellationToken));
 
     [HttpDelete("{roleId:int}/permissions/{permissionId:int}")]
-    [Authorize(Roles = nameof(RoleType.Admin))]
     [Validate<Request.RolePermissionRoute>]
-    public async Task<IActionResult> RevokePermission(
-        [FromRoute] Request.RolePermissionRoute route,
+    public async Task<IActionResult> RevokePermission([FromRoute] Request.RolePermissionRoute route,
         CancellationToken cancellationToken)
         => Ok(await roleService.RevokePermission(route.RoleId, route.PermissionId, cancellationToken));
 

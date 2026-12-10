@@ -1,8 +1,9 @@
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
+import { AccessDenied } from "@/components/ConsolePage.jsx";
 import { Button } from "@/components/ui/button";
 import { checkSession, useSessionStatus } from "@/features/auth/session.js";
-import { useAuthStore } from "@/features/auth/sessionStore.js";
+import { selectIsAdmin, useAuthStore } from "@/features/auth/sessionStore.js";
 import OverviewPage from "./features/overview/OverviewPage.jsx";
 
 const ConsoleLayout = lazy(() => import("./layout/ConsoleLayout.jsx"));
@@ -52,6 +53,11 @@ function ConsoleEntry() {
   return <ConsoleLayout />;
 }
 
+function RequireAdmin({ children }) {
+  const isAdmin = useAuthStore(selectIsAdmin);
+  return isAdmin ? children : <AccessDenied />;
+}
+
 export default function AppRoutes() {
   return (
     <Suspense
@@ -66,9 +72,30 @@ export default function AppRoutes() {
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<ConsoleEntry />}>
           <Route index element={<OverviewPage />} />
-          <Route path="/users" element={<UsersPage />} />
-          <Route path="/users/:userId" element={<UserDetailPage />} />
-          <Route path="/roles" element={<RolePage />} />
+          <Route
+            path="/users"
+            element={
+              <RequireAdmin>
+                <UsersPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/users/:userId"
+            element={
+              <RequireAdmin>
+                <UserDetailPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/roles"
+            element={
+              <RequireAdmin>
+                <RolePage />
+              </RequireAdmin>
+            }
+          />
           <Route path="/permissions" element={<PermissionPage />} />
           <Route path="/parameters" element={<ParameterPage />} />
           <Route path="/files" element={<FilesPage />} />

@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace INuStore.API.Controllers;
 
+
+[Authorize(Roles = nameof(RoleType.Admin))]
 [ApiVersion("1")]
 public class UserController : ApiController
 {
@@ -19,7 +21,7 @@ public class UserController : ApiController
     }
 
 
-    [Authorize(Policy = "allow-gmail")]
+    //[Authorize(Policy = "allow-gmail")]
     [HttpGet("GetUserById")]
     [Validate<Query.GetUserById>]
     public async Task<IActionResult> GetUserById([FromQuery] Query.GetUserById request, CancellationToken cancellationToken = default)
@@ -28,7 +30,6 @@ public class UserController : ApiController
         return Ok(response);
     }
 
-    [HasPermission(Permissions.User.GetAllUsers)]
     [HttpGet("GetAllUsers")]
     [Validate<Query.GetAllUsers>]
     public async Task<IActionResult> GetAllUsers([FromQuery] Query.GetAllUsers request, CancellationToken cancellationToken = default)
@@ -37,7 +38,7 @@ public class UserController : ApiController
         return Ok(result);
     }
 
-    [HasPermission(Permissions.User.GetAllUsers)]
+    //[HasPermission(Permissions.User.GetAllUsers)]
     [HttpGet("GetUsersLazy")]
     [Validate<Query.GetUsersLazy>]
     public async Task<IActionResult> GetUsersLazy([FromQuery] Query.GetUsersLazy request, CancellationToken cancellationToken = default)
@@ -46,7 +47,7 @@ public class UserController : ApiController
         return Ok(result);
     }
 
-    [HasPermission(Permissions.User.CreateUser)]
+    //[HasPermission(Permissions.User.CreateUser)]
     [HttpPost("CreateUser")]
     [Validate<Command.CreateUser>]
     public async Task<IActionResult> CreateUser([FromBody] Command.CreateUser request, CancellationToken cancellationToken = default)
@@ -71,7 +72,6 @@ public class UserController : ApiController
     }
 
 
-    [Authorize]
     [HttpGet("{userId:int}/roles")]
     [Validate<Request.UserIdRoute>]
     public async Task<IActionResult> GetUserRoles([FromRoute] Request.UserIdRoute route, CancellationToken cancellationToken = default)
@@ -81,15 +81,11 @@ public class UserController : ApiController
         return Ok(result);
     }
 
-    [Authorize(Roles = nameof(RoleType.Admin))]
     [HttpGet("{userId:int}/permissions")]
     [Validate<Request.UserIdRoute>]
-    public async Task<IActionResult> GetUserPermissions(
-        [FromRoute] Request.UserIdRoute route,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> GetUserPermissions([FromRoute] Request.UserIdRoute route, CancellationToken cancellationToken)
         => Ok(await _userService.GetUserPermissions(route.UserId, cancellationToken));
 
-    [Authorize]
     [HttpPut("{userId:int}/roles")]
     [Validate<Request.UserIdRoute>]
     [Validate<Command.ReplaceUserRoles>]
@@ -102,23 +98,17 @@ public class UserController : ApiController
         return Ok(result);
     }
 
-    [Authorize]
     [HttpPut("{userId:int}/roles/{roleId:int}")]
     [Validate<Command.AssignRoleToUser>]
-    public async Task<IActionResult> AssignRoleToUser(
-        [FromRoute] Command.AssignRoleToUser request,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> AssignRoleToUser([FromRoute] Command.AssignRoleToUser request, CancellationToken cancellationToken = default)
     {
         var result = await _userService.AssignRoleToUser(request, cancellationToken);
         return Ok(result);
     }
 
-    [Authorize]
     [HttpDelete("{userId:int}/roles/{roleId:int}")]
     [Validate<Command.RemoveRoleFromUser>]
-    public async Task<IActionResult> RemoveRoleFromUser(
-        [FromRoute] Command.RemoveRoleFromUser request,
-        CancellationToken cancellationToken = default)
+    public async Task<IActionResult> RemoveRoleFromUser([FromRoute] Command.RemoveRoleFromUser request, CancellationToken cancellationToken = default)
     {
         var result = await _userService.RemoveRoleFromUser(request, cancellationToken);
         return Ok(result);

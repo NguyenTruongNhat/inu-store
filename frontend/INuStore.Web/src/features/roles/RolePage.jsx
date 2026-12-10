@@ -1,11 +1,9 @@
 import { useDemoStore } from "@/layout/demoStore.js";
-import { useAuthStore } from "@/features/auth/sessionStore.js";
 import { toast } from "sonner";
 import { PageHeading, EmptyState } from "@/components/ConsolePage.jsx";
 import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
 import FormField from "@/components/FormField.jsx";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,44 +27,21 @@ const closedPanel = { mode: null, id: null };
 
 export default function RolePage() {
   const report = useOutletContext();
-  const role = useAuthStore((state) => state.session?.account.role);
   const roles = useDemoStore((state) => state.roles);
   const setRoles = useDemoStore((state) => state.setRoles);
   const users = useDemoStore((state) => state.users);
   const permissions = useDemoStore((state) => state.permissions);
   const returnFocus = useRef(null);
   const [panel, setPanel] = useState(closedPanel);
-  const [lookup, setLookup] = useState("");
-  const [foundId, setFoundId] = useState(null);
-  const [lookupError, setLookupError] = useState("");
   const [error, setError] = useState("");
   const [selection, setSelection] = useState([]);
-  const admin = role === "Admin";
-  const manager = role === "Manager";
   const panelId = panel.id;
   const entry = roles.find((item) => item.id === panelId);
-  const found = roles.find((item) => item.id === foundId);
 
   function show(mode, role) {
     setPanel({ mode, id: role?.id });
     setError("");
     setSelection([]);
-  }
-
-  function search(event) {
-    event.preventDefault();
-    setLookupError("");
-    const id = Number(lookup);
-    const role = roles.find((item) => item.id === id);
-    setFoundId(role?.id ?? null);
-    const route = "/api/v1/Role/GetRoleById?roleId=" + id;
-    if (!role) {
-      setLookupError("No role was found with ID " + id + ".");
-      report("GET", route, 404, "Role not found.");
-      return;
-    }
-    const { name, description } = role;
-    report("GET", route, 200, { role: { roleId: id, name, description } });
   }
 
   function save(data) {
@@ -110,7 +85,6 @@ export default function RolePage() {
         role.id === id ? { ...role, ...data } : role,
       );
     });
-    if (deleting && foundId === id) setFoundId(null);
     toast.success(
       deleting
         ? "Deleted role " + entry.name + "."
@@ -164,57 +138,17 @@ export default function RolePage() {
       />
 
       <Card className="min-w-0">
-        {admin ? (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4">
-              <h2 className="font-semibold">Role list</h2>
-              <Badge variant="secondary">{roles.length} roles</Badge>
-            </div>
-            {roles.length ? (
-              <CatalogTable
-                entries={roles}
-                onSelect={(role) => show("view", role)}
-              />
-            ) : (
-              <EmptyState>No roles to display.</EmptyState>
-            )}
-          </>
-        ) : manager ? (
-          <div className="flex flex-col gap-4 px-4">
-            <h2 className="font-semibold">Search by ID</h2>
-            <form
-              className="flex flex-wrap items-start gap-3 sm:items-center sm:[&_[data-slot=field]]:max-w-sm"
-              onSubmit={search}
-            >
-              <FormField
-                label="Role ID"
-                hint="Try ID 1, 2, or 3."
-                error={lookupError}
-              >
-                <Input
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={lookup}
-                  required
-                  onChange={(event) => {
-                    setLookup(event.target.value);
-                    setLookupError("");
-                  }}
-                />
-              </FormField>
-              <Button type="submit">Search</Button>
-            </form>
-
-            {found && (
-              <CatalogTable
-                entries={[found]}
-                onSelect={(role) => show("view", role)}
-              />
-            )}
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4">
+          <h2 className="font-semibold">Role list</h2>
+          <Badge variant="secondary">{roles.length} roles</Badge>
+        </div>
+        {roles.length ? (
+          <CatalogTable
+            entries={roles}
+            onSelect={(role) => show("view", role)}
+          />
         ) : (
-          <EmptyState>Role lookup requires the Manager role.</EmptyState>
+          <EmptyState>No roles to display.</EmptyState>
         )}
       </Card>
       {panel.mode === "view" && entry && (
@@ -230,19 +164,17 @@ export default function RolePage() {
               Delete role
             </Button>
           </div>
-          {admin && (
-            <section className="flex flex-col gap-3 border-t pt-4">
-              <h3 className="font-semibold">Manage permissions</h3>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="outline" onClick={() => show("assign", entry)}>
-                  Assign permissions
-                </Button>
-                <Button variant="outline" onClick={() => show("remove", entry)}>
-                  Remove permission
-                </Button>
-              </div>
-            </section>
-          )}
+          <section className="flex flex-col gap-3 border-t pt-4">
+            <h3 className="font-semibold">Manage permissions</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" onClick={() => show("assign", entry)}>
+                Assign permissions
+              </Button>
+              <Button variant="outline" onClick={() => show("remove", entry)}>
+                Remove permission
+              </Button>
+            </div>
+          </section>
         </EditorSheet>
       )}
       {(panel.mode === "create" || panel.mode === "edit") && (

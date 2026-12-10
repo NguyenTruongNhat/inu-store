@@ -16,6 +16,8 @@ import { demoFileId } from "@/layout/demoData.js";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
 import DirectUploadPanel from "./DirectUploadPanel.jsx";
 import DownloadPanel from "./DownloadPanel.jsx";
+import PresignedUploadPanel from "./PresignedUploadPanel.jsx";
+import PresignedDownloadPanel from "./PresignedDownloadPanel.jsx";
 
 const modes = [
   { id: "direct", label: "Direct Upload", steps: ["Upload"] },
@@ -132,14 +134,26 @@ function FilesWorkspace() {
             {modes.map(({ id, label }) => (
               <TabsTrigger key={id} value={id} disabled={uploading}>
                 {label}
-                {id !== "direct" && " · Demo"}
+                {id === "multipart" && " · Demo"}
               </TabsTrigger>
             ))}
           </TabsList>
           {modes.map((mode) => (
-            <TabsContent key={mode.id} value={mode.id} className="p-4 pb-0">
+            <TabsContent
+              key={mode.id}
+              value={mode.id}
+              forceMount={mode.id === "presigned" ? true : undefined}
+              hidden={tab !== mode.id}
+              className="p-4 pb-0"
+            >
               {mode.id === "direct" ? (
                 <DirectUploadPanel
+                  report={report}
+                  fillDownloadId={fillDownloadId}
+                  onBusyChange={setUploading}
+                />
+              ) : mode.id === "presigned" ? (
+                <PresignedUploadPanel
                   report={report}
                   fillDownloadId={fillDownloadId}
                   onBusyChange={setUploading}
@@ -160,6 +174,13 @@ function FilesWorkspace() {
       </Card>
       {tab === "direct" ? (
         <DownloadPanel
+          id={downloadId}
+          onChange={changeDownloadId}
+          inputRef={downloadInput}
+          report={report}
+        />
+      ) : tab === "presigned" ? (
+        <PresignedDownloadPanel
           id={downloadId}
           onChange={changeDownloadId}
           inputRef={downloadInput}

@@ -1,6 +1,10 @@
 import { authenticatedRequest } from "@/features/auth/session.js";
 import { ApiError } from "@/lib/api.js";
-import { uploadedFileSchema } from "./fileSchema.js";
+import {
+  uploadedFileSchema,
+  presignedUploadSchema,
+  presignedDownloadSchema,
+} from "./fileSchema.js";
 
 export function fileError(error) {
   if (error.status === 401)
@@ -111,5 +115,106 @@ export async function downloadDirect(id, { report, signal }) {
         started,
       );
     throw error;
+  }
+}
+
+export function presignedError(error) {
+  if (error.status === 401)
+    return "Your session has expired. Sign in to continue.";
+  if (error.status === 403)
+    return "You do not have permission to access this file.";
+  if (error.status === 404)
+    return "The uploaded file was not found. Check the file ID or upload the file again.";
+  return error.message || "The request failed.";
+}
+
+async function requestPresigned(
+  action,
+  { method = "GET", body, schema, report, signal },
+) {
+  const route = "/api/v1/Files/" + action;
+  const started = performance.now();
+  try {
+    const { data, status } = await authenticatedRequest(route, {
+      method,
+      body,
+      signal,
+      includeResponse: true,
+    });
+    signal.throwIfAborted();
+    const parsed = schema.safeParse(data?.value);
+    if (data?.isSuccess !== true || !parsed.success)
+      throw new ApiError("The API returned invalid file data.", { status });
+    const preview = { ...parsed.data };
+    if (preview.url) preview.url = "[redacted]";
+    if (preview.headers) preview.headers = "[redacted]";
+    reportRequest(report, method, route, status, preview, started);
+    return parsed.data;
+  } catch (error) {
+    if (!signal.aborted)
+      reportRequest(
+        report,
+        method,
+        route,
+        error.status,
+        presignedError(error),
+        started,
+      );
+    throw error;
+  }
+}
+
+export function createPresignedUpload(file, options) {
+  return requestPresigned("presigned-upload", {
+    ...options,
+    method: "POST",
+    body: {
+      fileName: file.name,
+      contentType: file.type || "application/octet-stream",
+    },
+    schema: presignedUploadSchema,
+  });
+}
+export function completePresignedUpload(id, options) {
+  return requestPresigned(encodeURIComponent(id) + "/complete-upload", {
+    ...options,
+    method: "POST",
+    schema: uploadedFileSchema,
+  });
+}
+export function getPresignedDownload(id, options) {
+  return requestPresigned(encodeURIComponent(id) + "/download", {
+    ...options,
+    schema: presignedDownloadSchema,
+  });
+}
+export async function uploadToPresignedUrl(ticket, file, { report, signal }) {
+  if (Date.parse(ticket.expiresAtUtc) <= Date.now())
+    throw new ApiError("The upload URL has expired. Start a new upload.");
+  const started = performance.now();
+  let status;
+  try {
+    const response = await fetch(ticket.url, {
+      method: "PUT",
+      headers: ticket.headers,
+      body: file,
+      credentials: "omit",
+      signal,
+    });
+    signal.throwIfAborted();
+    status = response.status;
+    if (!response.ok)
+      throw new ApiError("S3 rejected the upload (HTTP " + status + ").", {
+        status,
+      });
+    reportRequest(report, "PUT", "[S3 upload URL]", status, null, started);
+  } catch (error) {
+    const message =
+      error instanceof TypeError
+        ? "Could not reach S3. Check your connection and bucket CORS for this frontend origin, PUT and the required upload headers."
+        : error.message;
+    if (!signal.aborted)
+      reportRequest(report, "PUT", "[S3 upload URL]", status, message, started);
+    throw new Error(message, { cause: error });
   }
 }

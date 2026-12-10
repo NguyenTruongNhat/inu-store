@@ -69,7 +69,7 @@ export default function ConsoleLayout() {
               location.pathname === "/parameters"
                 ? "Live API"
                 : location.pathname === "/files"
-                  ? "Direct API / S3 demo"
+                  ? "Direct & Presigned API / Multipart demo"
                   : "Demo data"}
             </Badge>
           </div>

@@ -36,7 +36,7 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 | `/roles`                      | Admin xem danh sách, chi tiết, tạo/sửa/xóa role và gán/gỡ permission qua API.          |
 | `/permissions`                | Admin lọc, xem chi tiết và tạo/sửa/xóa permission qua API.                            |
 | `/parameters`                 | Admin tìm theo key, tạo parameter và sửa value qua API.                          |
-| `/files`                      | Direct Upload và download theo ID gọi API thật. Hai tab S3 dùng dữ liệu demo. |
+| `/files`                      | Direct Upload, Presigned URL và download theo ID gọi API thật. Multipart có nhãn Demo. |
 
 Users, Roles, Permissions và Parameters quản lý dữ liệu API bằng TanStack Query, dùng phiên đăng nhập hiện tại và hiển thị kết quả thật trong Request / Response. Users lưu chế độ hiển thị và phân trang trong URL. Các trang demo đọc dữ liệu từ [demoStore.js](src/layout/demoStore.js) và đặt lại dữ liệu khi đăng xuất.
 
@@ -44,7 +44,11 @@ Trang Roles gọi `GetAllRoles`, `GetRoleById`, `CreateRole`, `UpdateRole` và `
 
 Direct Upload gửi một trường `file` bằng FormData tới `POST /api/v1/Files/buffered`. Backend chọn nơi lưu theo application parameter `FileStorageProvider` có giá trị `Local` hoặc `S3`, với cấu hình storage tương ứng. Sau thành công, dùng Copy ID hoặc Use this ID để tải qua `GET /api/v1/Files/{id}`. Download nhận nội dung thật và tên file từ `Content-Disposition`. Thao tác dùng phiên đăng nhập của console, hiển thị metadata và status thật trong Request / Response.
 
-Hai tab Presigned URL và Multipart Upload có nhãn Demo. Các tab này có liên kết chạy thử luồng S3 thật khi dùng backend Development với profile HTTPS và cấu hình S3. Trang [`/upload-test`](https://localhost:7005/upload-test) dùng URL ký sẵn cho cả tệp. Trang [`/multipart-upload-test`](https://localhost:7005/multipart-upload-test) chia tệp và tải từng phần bằng URL ký sẵn. Mã HTML của hai trang nằm ở [presign.url.demo](../presign.url.demo/index.html) và [multipart.upload.demo](../multipart.upload.demo/index.html).
+Presigned URL gọi `POST /api/v1/Files/presigned-upload`, PUT file lên S3 bằng URL và headers backend trả về, rồi gọi `POST /api/v1/Files/{id}/complete-upload`. Khi xác nhận thất bại, dùng Retry confirmation với cùng ID. Nếu PUT thất bại, UI thử xác nhận vì S3 có thể đã nhận file. Khi xác nhận trả 404, có thể retry upload bằng ticket còn hạn hoặc dùng Start new upload. Ticket và file được giữ trong bộ nhớ khi chuyển tab, được xóa khi rời trang hoặc đổi tài khoản.
+
+Download trong tab Presigned gọi `GET /api/v1/Files/{id}/download` và hiển thị liên kết cùng thời hạn. Khi hết hạn, dùng Get download link để lấy URL mới. Request / Response che signed URL và headers ký. Bucket S3 cần cho phép origin frontend thực tế (ví dụ `http://localhost:5173`), phương thức PUT và các header `Content-Type`, `If-None-Match`, `x-amz-meta-original-name`. Nếu đổi cổng Vite, cập nhật origin tương ứng trong CORS của bucket.
+
+Multipart Upload có nhãn Demo và liên kết tới trang [`/multipart-upload-test`](https://localhost:7005/multipart-upload-test) để thử luồng S3 khi dùng backend Development với profile HTTPS và cấu hình S3. Trang [`/upload-test`](https://localhost:7005/upload-test) cũng hỗ trợ thử Presigned URL độc lập. Mã HTML nằm ở [presign.url.demo](../presign.url.demo/index.html) và [multipart.upload.demo](../multipart.upload.demo/index.html).
 
 ## Công nghệ sử dụng
 

@@ -55,6 +55,10 @@ Dự án giữ CSS nền trong `src/index.css` và tắt Preflight để giữ k
 
 Sonner có một `Toaster` tại entry point. Khi tích hợp một thông báo, import `toast` từ `sonner` ở nơi phát sinh sự kiện.
 
+## Quản lý state
+
+Giữ state của từng màn hình trong React. Khi nhiều component cần chia sẻ client state, tạo store Zustand bằng `create` trong file JavaScript cạnh tính năng và đọc state qua selector. Store theo cách này dùng trực tiếp bằng hook. Dữ liệu lấy từ API dùng cache của TanStack Query.
+
 ## Format code
 
 Trong VS Code, chọn **File → Open Folder…** và mở trực tiếp thư mục `frontend/INuStore.Web` để nạp cấu hình của nhóm. Cài extension **Prettier - Code formatter** (`esbenp.prettier-vscode`) theo đề xuất của workspace. Sau khi chạy `npm ci`, extension dùng Prettier 3.7.4 từ dự án. **Alt+Shift+F** và thao tác lưu file áp dụng cùng cấu hình cho JS, JSX, CSS và HTML.

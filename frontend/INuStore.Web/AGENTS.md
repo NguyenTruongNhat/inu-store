@@ -33,7 +33,7 @@ npm run format:check
 | Điều hướng | React Router Declarative Mode theo Plan 00 |
 | Styling | CSS thuần và utility Tailwind CSS v4, ưu tiên phần tử HTML gốc |
 | UI và thông báo | shadcn/ui xuất JSX vào `src/components/ui`. Sonner có `Toaster` chung ở entry point. |
-| State | React state |
+| State | React state cho từng màn hình, Zustand cho client state cần chia sẻ |
 | API | Axios qua lớp gọi API chung `src/lib/api.js`. Dùng client sinh từ OpenAPI sau khi công cụ được duyệt. |
 | Cache dữ liệu API | TanStack Query với client dùng chung trong `src/lib/queryClient.js` |
 | Form | Register dùng React Hook Form, Zod và validation từ backend. Các form demo dùng HTML constraint validation. |
@@ -68,6 +68,7 @@ plaining/            # Kế hoạch theo phase, giữ nguyên tên thư mục
 - Đặt tên component theo `PascalCase`, ví dụ `LoginPage.jsx`. Đặt tên hàm và biến theo `camelCase`, ví dụ `submitLogin`.
 - Tách component theo trách nhiệm, ví dụ tách `RequestPanel` khỏi khung console. Giữ các phần nhỏ chỉ dùng một lần cạnh màn hình.
 - Tách custom hook khi cần tái sử dụng logic có state hoặc effect. Đặt tên bắt đầu bằng `use` và đặt hook cạnh tính năng đang dùng.
+- Tạo store Zustand bằng `create` trong file JavaScript cạnh tính năng cần chia sẻ state. Dùng selector để đọc đúng state hoặc action component cần.
 - Dùng `@/` để import từ `src/` thay cho đường dẫn đi lên bằng `../`. Dùng `./` cho file cùng thư mục.
 - Thể hiện riêng trạng thái đang tải, rỗng, thành công và lỗi khi màn hình gọi API. Cho phép thử lại khi thao tác có thể gửi lại an toàn.
 - Kiểm tra dữ liệu trước khi đọc thuộc tính từ phản hồi API. Dùng kiểu cụ thể khi bổ sung JSDoc hoặc công cụ kiểm tra kiểu.

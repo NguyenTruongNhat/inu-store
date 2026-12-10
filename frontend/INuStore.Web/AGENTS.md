@@ -34,6 +34,7 @@ npm run format:check
 | Styling | CSS thuần và utility Tailwind CSS v4, ưu tiên phần tử HTML gốc |
 | State | React state |
 | API | Axios qua lớp gọi API chung `src/lib/api.js`. Dùng client sinh từ OpenAPI sau khi công cụ được duyệt. |
+| Cache dữ liệu API | TanStack Query với client dùng chung trong `src/lib/queryClient.js` |
 | Form | HTML constraint validation và validation từ backend |
 | Lint | ESLint hiện có |
 
@@ -73,6 +74,7 @@ plaining/            # Kế hoạch theo phase, giữ nguyên tên thư mục
 ## 6. Quy tắc gọi API
 
 - Gọi API qua client đã sinh khi client có mặt. Dùng `apiRequest` từ `@/lib/api.js` cho các request JSON viết tay. Xử lý lỗi HTTP và `Result` trong interceptor Axios của lớp này.
+- Dùng TanStack Query để quản lý cache dữ liệu API dùng chung. `queryFn` gọi API qua client của dự án.
 - Lấy contract từ OpenAPI và DTO backend khi cần đối chiếu. Dùng contract sinh tự động khi có generator.
 - Tập trung quản lý phiên và gắn `Authorization: Bearer` tại một chỗ. Giữ access token trong React state theo Phase 02. Đăng xuất và tải lại trang kết thúc phiên cục bộ.
 - Bổ sung refresh và revoke trong lớp quản lý phiên khi luồng đó được duyệt. Xử lý `401` là lỗi xác thực hoặc phiên và `403` là thiếu quyền.

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Field } from "../../components/PreviewUI.jsx";
-import { requestPreview, waitForPreview } from "../../layout/demoData.js";
+import { Field } from "@/components/PreviewUI.jsx";
+import { requestPreview, waitForPreview } from "@/layout/demoData.js";
 import AuthLayout from "./AuthLayout.jsx";
 
 export default function LoginPage({ onLogin }) {

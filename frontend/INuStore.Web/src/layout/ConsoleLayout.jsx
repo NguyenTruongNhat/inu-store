@@ -1,6 +1,6 @@
 import { startTransition, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
-import RequestPanel from "../components/RequestPanel.jsx";
+import RequestPanel from "@/components/RequestPanel.jsx";
 import ConsoleSidebar from "./ConsoleSidebar.jsx";
 import {
   demoFileId,

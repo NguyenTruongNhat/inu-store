@@ -1,4 +1,4 @@
-import { initialUsers, requestPreview } from "../layout/demoData.js";
+import { initialUsers, requestPreview } from "@/layout/demoData.js";
 
 const example = requestPreview(
   "GET",

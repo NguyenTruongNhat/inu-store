@@ -10,8 +10,8 @@ import {
   PageHeading,
   ReadState,
   TabBar,
-} from "../../components/PreviewUI.jsx";
-import { waitForPreview } from "../../layout/demoData.js";
+} from "@/components/PreviewUI.jsx";
+import { waitForPreview } from "@/layout/demoData.js";
 
 const pageSize = 8;
 const tabs = [

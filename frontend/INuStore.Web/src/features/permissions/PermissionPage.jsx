@@ -4,7 +4,7 @@ import {
   CatalogDetails,
   CatalogEditor,
   CatalogTable,
-} from "../../components/CatalogUI.jsx";
+} from "@/components/CatalogUI.jsx";
 import {
   Confirm,
   Dialog,
@@ -12,8 +12,8 @@ import {
   Field,
   PageHeading,
   ReadState,
-} from "../../components/PreviewUI.jsx";
-import { waitForPreview } from "../../layout/demoData.js";
+} from "@/components/PreviewUI.jsx";
+import { waitForPreview } from "@/layout/demoData.js";
 
 export default function PermissionPage() {
   const {

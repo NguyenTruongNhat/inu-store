@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Feedback } from "../../components/PreviewUI.jsx";
-import RequestPanel from "../../components/RequestPanel.jsx";
+import { Feedback } from "@/components/PreviewUI.jsx";
+import RequestPanel from "@/components/RequestPanel.jsx";
 
 export default function AuthLayout({
   title,

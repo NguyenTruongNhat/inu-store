@@ -6,8 +6,8 @@ import {
   PageHeading,
   ReadState,
   TabBar,
-} from "../../components/PreviewUI.jsx";
-import { demoFileId, waitForPreview } from "../../layout/demoData.js";
+} from "@/components/PreviewUI.jsx";
+import { demoFileId, waitForPreview } from "@/layout/demoData.js";
 
 const tabs = [
   { id: "direct", name: "Direct Upload" },

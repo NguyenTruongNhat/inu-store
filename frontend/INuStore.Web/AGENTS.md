@@ -65,7 +65,7 @@ plaining/            # Kế hoạch theo phase, giữ nguyên tên thư mục
 - Đặt tên component theo `PascalCase`, ví dụ `LoginPage.jsx`. Đặt tên hàm và biến theo `camelCase`, ví dụ `submitLogin`.
 - Tách component theo trách nhiệm, ví dụ tách `RequestPanel` khỏi khung console. Giữ các phần nhỏ chỉ dùng một lần cạnh màn hình.
 - Tách custom hook khi cần tái sử dụng logic có state hoặc effect. Đặt tên bắt đầu bằng `use` và đặt hook cạnh tính năng đang dùng.
-- Dùng import tương đối theo cấu hình hiện có. Hỏi trước khi thêm alias.
+- Dùng `@/` để import từ `src/` thay cho đường dẫn đi lên bằng `../`. Dùng `./` cho file cùng thư mục.
 - Thể hiện riêng trạng thái đang tải, rỗng, thành công và lỗi khi màn hình gọi API. Cho phép thử lại khi thao tác có thể gửi lại an toàn.
 - Kiểm tra dữ liệu trước khi đọc thuộc tính từ phản hồi API. Dùng kiểu cụ thể khi bổ sung JSDoc hoặc công cụ kiểm tra kiểu.
 

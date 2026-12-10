@@ -6,8 +6,8 @@ import {
   Field,
   PageHeading,
   ReadState,
-} from "../../components/PreviewUI.jsx";
-import { waitForPreview } from "../../layout/demoData.js";
+} from "@/components/PreviewUI.jsx";
+import { waitForPreview } from "@/layout/demoData.js";
 
 export default function ParameterPage() {
   const {

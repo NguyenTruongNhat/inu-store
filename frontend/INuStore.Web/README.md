@@ -1,6 +1,6 @@
 # INuStore Web
 
-INuStore Web là ứng dụng React để thực hành các luồng quản trị của INuStore, từ đăng nhập đến quản lý người dùng, vai trò, quyền, tham số và tệp. Đăng ký, đăng nhập, làm mới phiên và đăng xuất gọi ASP.NET Core API. Các thao tác trong console chạy trên dữ liệu demo trong trình duyệt.
+INuStore Web là ứng dụng React để thực hành các luồng quản trị của INuStore, từ đăng nhập đến quản lý người dùng, vai trò, quyền, tham số và tệp. Đăng ký, đăng nhập, làm mới phiên, đăng xuất và hai trang Users gọi ASP.NET Core API. Các trang console còn lại dùng dữ liệu demo trong trình duyệt.
 
 ## Chạy trên máy local
 
@@ -32,7 +32,7 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 | ----------------------------- | ------------------------------------------------------------------------------------ |
 | `/login`, `/register`         | Đăng nhập và tạo tài khoản qua API.                                                  |
 | `/`                           | Tổng quan console sau khi đăng nhập.                                                 |
-| `/users`, `/users/:userId`    | Admin xem danh sách theo trang hoặc tải thêm, xem chi tiết và thử gán vai trò.       |
+| `/users`, `/users/:userId`    | Admin phân trang, tải thêm, tạo/sửa/xóa tài khoản, quản lý vai trò và xem quyền qua API. |
 | `/roles`                      | Admin xem danh sách, mở chi tiết và thực hành quản lý vai trò.                       |
 | `/permissions`, `/parameters` | Admin thực hành quản lý quyền và tham số ứng dụng.                                   |
 | `/files`                      | Mô phỏng upload trực tiếp, upload bằng URL ký sẵn, upload nhiều phần và tải tệp mẫu. |

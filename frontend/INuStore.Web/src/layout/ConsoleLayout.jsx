@@ -32,10 +32,20 @@ export default function ConsoleLayout() {
     }
   }
 
-  function report(method, route, status, value, search = location.search) {
+  function report(
+    method,
+    route,
+    status,
+    value,
+    search = location.search,
+    live = false,
+    durationMs,
+  ) {
     setPreview({
       path: location.pathname + search,
       ...requestPreview(method, route, status, value),
+      live,
+      durationMs,
     });
   }
 
@@ -52,7 +62,11 @@ export default function ConsoleLayout() {
         <header className="flex min-h-14 items-center justify-between gap-3 border-b bg-background px-4 sm:px-6">
           <div className="flex items-center gap-2">
             <SidebarTrigger />
-            <Badge variant="secondary">Demo data</Badge>
+            <Badge variant="secondary">
+              {location.pathname.startsWith("/users")
+                ? "Live API"
+                : "Demo data"}
+            </Badge>
           </div>
           <div className="flex min-w-0 items-center gap-2">
             <strong

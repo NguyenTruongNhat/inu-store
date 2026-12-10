@@ -1,209 +1,336 @@
-import { useDemoStore } from "@/layout/demoStore.js";
-import { useAuthStore } from "@/features/auth/sessionStore.js";
+import { useRef, useState } from "react";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { PageHeading, EmptyState } from "@/components/ConsolePage.jsx";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
+import { PageHeading } from "@/components/ConsolePage.jsx";
 import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
-import FormField from "@/components/FormField.jsx";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect } from "@/components/ui/native-select";
 import {
   FieldGroup,
-  FieldSet,
-  FieldLegend,
   Field,
   FieldLabel,
+  FieldSet,
+  FieldLegend,
 } from "@/components/ui/field";
-import { ArrowLeft } from "lucide-react";
-import { useRef, useState } from "react";
-import { Link, useLocation, useOutletContext, useParams } from "react-router";
+import FormField from "@/components/FormField.jsx";
+import UserEditor from "./UserEditor.jsx";
+import { userRequest, userKeys, errorMessage } from "./api.js";
+
+function QueryContent({ query, children }) {
+  if (query.isPending) return <p role="status">Loading…</p>;
+  if (query.isError)
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <p role="alert">{errorMessage(query.error)}</p>
+        <Button variant="outline" onClick={() => query.refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  return children(query.data);
+}
 
 export default function UserDetailPage() {
   const { userId } = useParams();
-  const user = useDemoStore((state) =>
-    state.users.find((item) => String(item.id) === userId),
-  );
-  return <UserDetail key={userId} user={user} />;
+  const id = Number(userId);
+  if (!Number.isSafeInteger(id) || id <= 7 || id > 2147483647)
+    return (
+      <>
+        <PageHeading title="User details" />
+        <p role="alert">
+          User details are available for valid user IDs above 7.
+        </p>
+        <Link to="/users">User list</Link>
+      </>
+    );
+  return <UserDetail key={id} id={id} />;
 }
 
-function UserDetail({ user }) {
-  const location = useLocation();
+function UserDetail({ id }) {
   const report = useOutletContext();
-  const role = useAuthStore((state) => state.session?.account.role);
-  const roles = useDemoStore((state) => state.roles);
-  const permissions = useDemoStore((state) => state.permissions);
-  const setUsers = useDemoStore((state) => state.setUsers);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const accountId = useAuthStore((state) => state.session?.account.id);
+  const keys = userKeys(accountId);
   const returnFocus = useRef(null);
+  const pending = useRef(false);
+  const [editing, setEditing] = useState(false);
   const [mode, setMode] = useState(null);
   const [selected, setSelected] = useState([]);
   const [confirm, setConfirm] = useState(false);
-  const back = (
-    <Link
-      className="mb-2 flex w-fit items-center gap-2 rounded-md text-sm font-medium underline-offset-4 hover:underline"
-      to={location.state?.listUrl ?? "/users"}
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" /> User list
-    </Link>
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const detail = useQuery({
+    queryKey: [...keys, "detail", id],
+    queryFn: ({ signal }) =>
+      userRequest("GetUserById?userId=" + id, { signal, report }),
+    retry: false,
+  });
+  const enabled = Boolean(detail.data?.user);
+  const roles = useQuery({
+    queryKey: [...keys, "roles", id],
+    queryFn: ({ signal }) => userRequest(id + "/roles", { signal, report }),
+    enabled,
+    retry: false,
+  });
+  const permissions = useQuery({
+    queryKey: [...keys, "permissions", id],
+    queryFn: ({ signal }) =>
+      userRequest(id + "/permissions", { signal, report }),
+    enabled,
+    retry: false,
+  });
+  const catalog = useQuery({
+    queryKey: [...keys, "roleCatalog"],
+    queryFn: ({ signal }) =>
+      userRequest("/api/v1/Role/GetAllRoles", { signal, report }),
+    enabled,
+    retry: false,
+  });
+  const user = detail.data?.user;
+  const assigned = roles.data?.roles ?? [];
+  const allRoles = catalog.data?.roles ?? [];
+  const available = allRoles.filter(
+    (role) => !assigned.some((item) => item.roleId === role.roleId),
   );
-
-  const assigned = roles.filter((role) => user?.roleIds.includes(role.id));
-  const available = roles.filter((role) => !user?.roleIds.includes(role.id));
-  const permissionIds = new Set(assigned.flatMap((role) => role.permissionIds));
-  const nextIds =
-    mode === "add"
-      ? [...(user?.roleIds ?? []), ...selected]
-      : mode === "remove"
-        ? user.roleIds.filter((id) => !selected.includes(id))
-        : selected;
-  const names = (ids) =>
-    roles
-      .filter((role) => ids.includes(role.id))
-      .map((role) => role.name)
-      .join(", ") || "None";
-
-  function open(action, id) {
+  const back =
+    location.state?.listUrl?.startsWith("/users?") ||
+    location.state?.listUrl === "/users"
+      ? location.state.listUrl
+      : "/users";
+  function open(action, roleId) {
     setMode(action);
-    setSelected(action === "replace" ? [...user.roleIds] : id ? [id] : []);
-    setConfirm(action === "remove");
+    setSelected(
+      action === "replace"
+        ? assigned.map((role) => role.roleId)
+        : roleId
+          ? [roleId]
+          : [],
+    );
+    setConfirm(action === "remove" || action === "delete");
+    setError("");
   }
-
   function close() {
+    if (pending.current) return;
     setMode(null);
     setConfirm(false);
+    setError("");
   }
-
-  function save() {
-    const method = mode === "remove" ? "DELETE" : "PUT";
-    const route =
-      "/api/v1/User/" +
-      user.id +
-      "/roles" +
-      (mode === "replace" ? "" : "/" + selected[0]);
-    setUsers((current) =>
-      current.map((item) =>
-        item.id === user.id ? { ...item, roleIds: nextIds } : item,
-      ),
-    );
-    report(method, route, 200, null);
-    toast.success("Updated roles for " + user.name + ".");
-    close();
+  async function save() {
+    if (pending.current) return;
+    if (mode !== "delete" && selected.length === 0) {
+      setError("Select at least one role.");
+      return;
+    }
+    pending.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const deleting = mode === "delete";
+      const method = deleting || mode === "remove" ? "DELETE" : "PUT";
+      const route = deleting
+        ? "DeleteUser"
+        : id + "/roles" + (mode === "replace" ? "" : "/" + selected[0]);
+      const body = deleting
+        ? { userId: id }
+        : mode === "replace"
+          ? { roleIds: selected }
+          : undefined;
+      await userRequest(route, { method, body, report });
+      toast.success(deleting ? "User deleted." : "User roles updated.");
+      await client.invalidateQueries({ queryKey: keys });
+      if (deleting) {
+        navigate(back, { replace: true });
+        return;
+      }
+      const actual = client
+        .getQueryData([...keys, "roles", id])
+        ?.roles?.map((role) => role.roleId);
+      const expected =
+        mode === "replace"
+          ? selected
+          : mode === "add"
+            ? [...assigned.map((role) => role.roleId), ...selected]
+            : assigned
+                .map((role) => role.roleId)
+                .filter((roleId) => !selected.includes(roleId));
+      setNotice(
+        actual &&
+          (actual.length !== expected.length ||
+            expected.some((roleId) => !actual.includes(roleId)))
+          ? "The server returned different role assignments. Review the current roles before making another change."
+          : "",
+      );
+      setMode(null);
+      setConfirm(false);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
   }
-
   return (
     <>
       <PageHeading
-        title={user?.name ?? "User details"}
-        description={user ? user.email : "View account details and roles."}
+        title={user?.userName ?? "User details"}
+        description={user?.email}
       >
-        {back}
+        <Link className="underline underline-offset-4" to={back}>
+          Back to user list
+        </Link>
       </PageHeading>
-      {!user ? (
-        <EmptyState>User not found.</EmptyState>
-      ) : (
-        <>
-          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-            <Card className="min-w-0 px-4 sm:px-5">
-              <h2 className="font-semibold">Account details</h2>
-              <dl className="grid gap-3 text-sm [&_dt]:text-muted-foreground [&_dd]:wrap-anywhere">
-                <div>
-                  <dt>ID</dt>
-                  <dd>{user.id}</dd>
+      <QueryContent query={detail}>
+        {() => (
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle>Account details</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <dl className="grid gap-2 text-sm">
+                  <div>
+                    <dt>ID</dt>
+                    <dd>{user.userId}</dd>
+                  </div>
+                  <div>
+                    <dt>Username</dt>
+                    <dd className="wrap-anywhere">{user.userName}</dd>
+                  </div>
+                  <div>
+                    <dt>Email</dt>
+                    <dd className="wrap-anywhere">{user.email}</dd>
+                  </div>
+                </dl>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={() => setEditing(true)}>
+                    Edit user
+                  </Button>
+                  <Button variant="destructive" onClick={() => open("delete")}>
+                    Delete user
+                  </Button>
                 </div>
-                <div>
-                  <dt>Username</dt>
-                  <dd>{user.name}</dd>
-                </div>
-                <div>
-                  <dt>Email</dt>
-                  <dd>{user.email}</dd>
-                </div>
-              </dl>
+              </CardContent>
             </Card>
-            <Card className="min-w-0 px-4 sm:px-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-semibold">Current roles</h2>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button variant="outline" onClick={() => open("replace")}>
-                    Replace roles
-                  </Button>
-                  <Button
-                    onClick={() => open("add")}
-                    disabled={available.length === 0}
-                  >
-                    Add role
-                  </Button>
-                </div>
-              </div>
-
-              {assigned.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  This user has no roles.
-                </p>
-              ) : (
-                <ul className="divide-y [&_li]:flex [&_li]:items-center [&_li]:justify-between [&_li]:gap-3 [&_li]:py-2">
-                  {assigned.map((role) => (
-                    <li key={role.id}>
-                      <strong>{role.name}</strong>
+            <Card>
+              <CardHeader>
+                <CardTitle>Current roles</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                {notice && <p role="status">{notice}</p>}
+                <QueryContent query={roles}>
+                  {(data) =>
+                    data.roles.length ? (
+                      <ul className="flex flex-col gap-2">
+                        {data.roles.map((role) => (
+                          <li
+                            className="flex items-center justify-between gap-2"
+                            key={role.roleId}
+                          >
+                            <span>{role.name}</span>
+                            <Button
+                              variant="outline"
+                              onClick={() => open("remove", role.roleId)}
+                            >
+                              Remove
+                              <span className="sr-only"> {role.name}</span>
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>This user has no roles.</p>
+                    )
+                  }
+                </QueryContent>
+                <QueryContent query={catalog}>
+                  {() => (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        disabled={!roles.isSuccess || available.length === 0}
+                        onClick={() => open("add")}
+                      >
+                        Add role
+                      </Button>
                       <Button
                         variant="outline"
-                        onClick={() => open("remove", role.id)}
-                        aria-label={"Remove role " + role.name}
+                        disabled={!roles.isSuccess || allRoles.length === 0}
+                        onClick={() => open("replace")}
                       >
-                        Remove
+                        Replace roles
                       </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                    </div>
+                  )}
+                </QueryContent>
+              </CardContent>
             </Card>
-          </div>
-          {role === "Admin" && (
-            <Card className="min-w-0 px-4 sm:px-5">
-              <h2 className="font-semibold">User permissions</h2>
-              {permissionIds.size === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  This user has no permissions.
-                </p>
-              ) : (
-                <ul className="flex flex-wrap gap-2">
-                  {permissions
-                    .filter((item) => permissionIds.has(item.id))
-                    .map((item) => (
-                      <li key={item.id}>
-                        <Badge variant="secondary">{item.name}</Badge>
-                      </li>
-                    ))}
-                </ul>
-              )}
+            <Card>
+              <CardHeader>
+                <CardTitle>User permissions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <QueryContent query={permissions}>
+                  {(data) =>
+                    data.permissions.length ? (
+                      <ul className="flex flex-wrap gap-2">
+                        {data.permissions.map((permission) => (
+                          <li key={permission.id}>
+                            <Badge variant="secondary">{permission.name}</Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>This user has no permissions.</p>
+                    )
+                  }
+                </QueryContent>
+              </CardContent>
             </Card>
-          )}
-        </>
-      )}
-      {mode && user && !confirm && (
-        <EditorSheet
+          </>
+        )}
+      </QueryContent>
+      {editing && user && (
+        <UserEditor
+          user={user}
+          report={report}
           returnFocus={returnFocus}
+          onClose={() => setEditing(false)}
+          onSaved={() => client.invalidateQueries({ queryKey: keys })}
+        />
+      )}
+      {mode && !confirm && (
+        <EditorSheet
           title={mode === "add" ? "Add role" : "Replace roles"}
+          returnFocus={returnFocus}
           onClose={close}
         >
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              if (mode === "replace") setConfirm(true);
-              else save();
+              if (!selected.length) setError("Select at least one role.");
+              else if (mode === "replace") setConfirm(true);
+              else void save();
             }}
           >
             <FieldGroup>
-              <p className="text-sm text-muted-foreground">
-                User · {user.name}
-              </p>
               {mode === "add" ? (
                 <FormField label="Role">
                   <NativeSelect
-                    className="w-full"
-                    required
                     value={selected[0] ?? ""}
+                    disabled={saving}
                     onChange={(event) =>
                       setSelected(
                         event.target.value ? [Number(event.target.value)] : [],
@@ -212,7 +339,7 @@ function UserDetail({ user }) {
                   >
                     <option value="">Select a role</option>
                     {available.map((role) => (
-                      <option key={role.id} value={role.id}>
+                      <option key={role.roleId} value={role.roleId}>
                         {role.name}
                       </option>
                     ))}
@@ -221,72 +348,95 @@ function UserDetail({ user }) {
               ) : (
                 <FieldSet>
                   <FieldLegend>New roles</FieldLegend>
-                  {roles.map((role) => (
-                    <Field orientation="horizontal" key={role.id}>
+                  {allRoles.map((role) => (
+                    <Field orientation="horizontal" key={role.roleId}>
                       <Checkbox
-                        id={"choice-" + role.id}
-                        checked={selected.includes(role.id)}
+                        id={"role-" + role.roleId}
+                        checked={selected.includes(role.roleId)}
                         onCheckedChange={(checked) =>
-                          setSelected(
+                          setSelected((current) =>
                             checked
-                              ? [...selected, role.id]
-                              : selected.filter((id) => id !== role.id),
+                              ? [...current, role.roleId]
+                              : current.filter(
+                                  (value) => value !== role.roleId,
+                                ),
                           )
                         }
                       />
-                      <FieldLabel htmlFor={"choice-" + role.id}>
+                      <FieldLabel htmlFor={"role-" + role.roleId}>
                         {role.name}
                       </FieldLabel>
                     </Field>
                   ))}
                 </FieldSet>
               )}
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="outline" type="button" onClick={close}>
+              {error && <p role="alert">{error}</p>}
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={close}
+                >
                   Cancel
                 </Button>
-                <Button type="submit">
-                  {mode === "replace" ? "Review changes" : "Add role"}
+                <Button disabled={saving}>
+                  {saving
+                    ? "Saving…"
+                    : mode === "replace"
+                      ? "Review changes"
+                      : "Add role"}
                 </Button>
               </div>
             </FieldGroup>
           </form>
         </EditorSheet>
       )}
-      {confirm && user && (
+      {confirm && (
         <ConfirmAction
+          title={
+            mode === "delete"
+              ? "Delete user"
+              : mode === "remove"
+                ? "Remove role"
+                : "Confirm role replacement"
+          }
           returnFocus={returnFocus}
-          title={mode === "remove" ? "Remove role" : "Confirm role replacement"}
-          onClose={() => {
-            if (mode === "remove") close();
-            else {
-              setConfirm(false);
-            }
-          }}
+          onClose={close}
           onConfirm={save}
-          confirmLabel={mode === "remove" ? "Remove role" : "Save roles"}
-          danger={mode === "remove"}
+          pending={saving}
+          danger={mode !== "replace"}
+          error={error}
+          confirmLabel={saving ? "Saving…" : "Confirm"}
         >
-          <p>
-            User <strong>{user.name}</strong>
-          </p>
-          <dl className="grid gap-3 text-sm [&_dt]:text-muted-foreground [&_dd]:wrap-anywhere">
-            <div>
-              <dt>Add</dt>
-              <dd>
-                {names(nextIds.filter((id) => !user.roleIds.includes(id)))}
-              </dd>
-            </div>
-            <div>
-              <dt>Remove</dt>
-              <dd>
-                {names(user.roleIds.filter((id) => !nextIds.includes(id)))}
-              </dd>
-            </div>
-          </dl>
-          {nextIds.length === 0 && (
-            <p>The new list is empty. This user will have no roles.</p>
+          <p>User {user?.userName}</p>
+          {mode === "delete" ? (
+            <p>This will delete the account.</p>
+          ) : (
+            <>
+              <p>
+                Add ·{" "}
+                {allRoles
+                  .filter(
+                    (role) =>
+                      selected.includes(role.roleId) &&
+                      !assigned.some((item) => item.roleId === role.roleId),
+                  )
+                  .map((role) => role.name)
+                  .join(", ") || "None"}
+              </p>
+              <p>
+                Remove ·{" "}
+                {assigned
+                  .filter((role) =>
+                    mode === "remove"
+                      ? selected.includes(role.roleId)
+                      : !selected.includes(role.roleId),
+                  )
+                  .map((role) => role.name)
+                  .join(", ") || "None"}
+              </p>
+            </>
           )}
         </ConfirmAction>
       )}

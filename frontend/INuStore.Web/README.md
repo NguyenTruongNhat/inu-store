@@ -49,6 +49,12 @@ Vite biên dịch Tailwind CSS v4 và phát hiện utility class trong `src/` v�
 
 Dự án giữ CSS nền trong `src/index.css` và tắt Preflight để giữ kiểu mặc định của giao diện hiện tại. Nếu cùng một thuộc tính được khai báo trong utility và CSS hiện tại bên ngoài các layer, CSS hiện tại được ưu tiên.
 
+## shadcn/ui và Sonner
+
+`components.json` cấu hình CLI sinh component JSX vào `src/components/ui` theo preset Radix Nova. Các màu dùng chung nằm trong `src/styles/shadcn.css`. Có thể xem trước những gì CLI sẽ thêm bằng `npx shadcn add button --dry-run`.
+
+Sonner có một `Toaster` tại entry point. Khi tích hợp một thông báo, import `toast` từ `sonner` ở nơi phát sinh sự kiện.
+
 ## Format code
 
 Trong VS Code, chọn **File → Open Folder…** và mở trực tiếp thư mục `frontend/INuStore.Web` để nạp cấu hình của nhóm. Cài extension **Prettier - Code formatter** (`esbenp.prettier-vscode`) theo đề xuất của workspace. Sau khi chạy `npm ci`, extension dùng Prettier 3.7.4 từ dự án. **Alt+Shift+F** và thao tác lưu file áp dụng cùng cấu hình cho JS, JSX, CSS và HTML.

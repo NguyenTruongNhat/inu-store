@@ -32,6 +32,7 @@ npm run format:check
 | Build và package manager | Vite, npm |
 | Điều hướng | React Router Declarative Mode theo Plan 00 |
 | Styling | CSS thuần và utility Tailwind CSS v4, ưu tiên phần tử HTML gốc |
+| UI và thông báo | shadcn/ui xuất JSX vào `src/components/ui`. Sonner có `Toaster` chung ở entry point. |
 | State | React state |
 | API | Axios qua lớp gọi API chung `src/lib/api.js`. Dùng client sinh từ OpenAPI sau khi công cụ được duyệt. |
 | Cache dữ liệu API | TanStack Query với client dùng chung trong `src/lib/queryClient.js` |

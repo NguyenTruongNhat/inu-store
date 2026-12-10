@@ -1,0 +1,36 @@
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: #f3f6fb;
+  --color-foreground: #14243f;
+  --color-card: var(--white);
+  --color-card-foreground: #14243f;
+  --color-popover: var(--white);
+  --color-popover-foreground: #14243f;
+  --color-primary: var(--blue);
+  --color-primary-foreground: var(--white);
+  --color-secondary: var(--soft);
+  --color-secondary-foreground: #14243f;
+  --color-muted: var(--soft);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--blue-tint);
+  --color-accent-foreground: #14243f;
+  --color-destructive: var(--red);
+  --color-destructive-foreground: var(--white);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--blue);
+  --color-chart-1: var(--blue);
+  --color-chart-2: var(--green);
+  --color-chart-3: var(--red);
+  --color-chart-4: #996800;
+  --color-chart-5: #6f42a3;
+  --color-sidebar: var(--white);
+  --color-sidebar-foreground: #14243f;
+  --color-sidebar-primary: var(--blue);
+  --color-sidebar-primary-foreground: var(--white);
+  --color-sidebar-accent: var(--blue-tint);
+  --color-sidebar-accent-foreground: #14243f;
+  --color-sidebar-border: var(--line);
+  --color-sidebar-ring: var(--blue);
+}

@@ -29,6 +29,18 @@ Mở địa chỉ Vite in ra terminal, mặc định là `http://localhost:5173`
 | `/api-lab` | API Lab |
 | `/trang-khong-ton-tai` | Ví dụ trang 404 |
 
+## Cấu hình API
+
+`src/lib/api.js` cung cấp `apiRequest` để gọi các endpoint JSON qua đường dẫn tương đối `/api/...`. Import hàm từ `@/lib/api.js`. Interceptor Axios trả nguyên JSON thành công và chuyển lỗi HTTP hoặc `Result` thất bại thành `ApiError`. Các màn hình hiện dùng dữ liệu minh họa.
+
+Khi chạy `npm run dev`, Vite chuyển tiếp `/api` tới địa chỉ trong `API_PROXY_TARGET` của file `.env`, mặc định là `http://localhost:6000`. Nếu backend dùng địa chỉ khác, đặt biến này trong `.env.local` rồi khởi động lại Vite.
+
+Để chạy backend local, chuẩn bị SQL Server và Redis, xác nhận database đích vì môi trường Development tự áp dụng migration, rồi chạy từ thư mục gốc repo bằng launch profile `http`.
+
+```powershell
+dotnet run --project src/INuStore.API/INuStore.API.csproj --launch-profile http
+```
+
 ## Tailwind CSS
 
 Vite biên dịch Tailwind CSS v4 và phát hiện utility class trong `src/` và `index.html`. Trong JSX, dùng `className`, ví dụ `<div className="flex items-center gap-2">`.

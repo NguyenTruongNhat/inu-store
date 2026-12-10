@@ -1,5 +1,12 @@
 @baseUrl = https://localhost:7005
 @afterId = 42
+@roleId = 1
+
+### Read permissions assigned to a role (Admin)
+# HTTP 200 returns value.roleId and value.permissions (id, name, description).
+# An existing role without assignments returns permissions: []. A missing role returns HTTP 404.
+GET {{baseUrl}}/api/v1/Role/{{roleId}}/permissions
+Authorization: Bearer {{accessToken}}
 
 ### CORS preflight from the Vite frontend in Development
 OPTIONS {{baseUrl}}/api/v1/Auth/Login

@@ -1,11 +1,13 @@
-import { useDemoStore } from "@/layout/demoStore.js";
+import { useRef, useState } from "react";
+import { useOutletContext } from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useAuthStore } from "@/features/auth/sessionStore.js";
 import { PageHeading, EmptyState } from "@/components/ConsolePage.jsx";
+import { CatalogTable, CatalogDetails } from "@/components/CatalogUI.jsx";
 import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
-import FormField from "@/components/FormField.jsx";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -15,118 +17,169 @@ import {
   Field,
   FieldLabel,
 } from "@/components/ui/field";
-import { useRef, useState } from "react";
-import { useOutletContext } from "react-router";
+import RoleEditor from "./RoleEditor.jsx";
 import {
-  CatalogDetails,
-  CatalogEditor,
-  CatalogTable,
-} from "@/components/CatalogUI.jsx";
+  roleRequest,
+  roleSchemas,
+  roleKeys,
+  roleError,
+  isBuiltIn,
+} from "./api.js";
 
-const closedPanel = { mode: null, id: null };
+function QueryState({ query, children }) {
+  if (query.isPending) return <p role="status">Loading…</p>;
+  if (query.isError)
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <p role="alert">{roleError(query.error)}</p>
+        <Button variant="outline" onClick={() => query.refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  return children(query.data);
+}
 
 export default function RolePage() {
+  const accountId = useAuthStore((state) => state.session?.account.id);
+  return <RoleWorkspace key={accountId} accountId={accountId} />;
+}
+
+function RoleWorkspace({ accountId }) {
   const report = useOutletContext();
-  const roles = useDemoStore((state) => state.roles);
-  const setRoles = useDemoStore((state) => state.setRoles);
-  const users = useDemoStore((state) => state.users);
-  const permissions = useDemoStore((state) => state.permissions);
+  const client = useQueryClient();
+  const keys = roleKeys(accountId);
   const returnFocus = useRef(null);
-  const [panel, setPanel] = useState(closedPanel);
-  const [error, setError] = useState("");
+  const pending = useRef(false);
+  const [panel, setPanel] = useState({ mode: null, id: null });
   const [selection, setSelection] = useState([]);
-  const panelId = panel.id;
-  const entry = roles.find((item) => item.id === panelId);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const list = useQuery({
+    queryKey: [...keys, "list"],
+    queryFn: ({ signal }) =>
+      roleRequest("GetAllRoles", { schema: roleSchemas.list, report, signal }),
+    retry: false,
+  });
+  const detail = useQuery({
+    queryKey: [...keys, "detail", panel.id],
+    queryFn: ({ signal }) =>
+      roleRequest("GetRoleById?roleId=" + panel.id, {
+        schema: roleSchemas.detail,
+        report,
+        signal,
+      }),
+    enabled: Boolean(panel.id),
+    retry: false,
+  });
+  const assigned = useQuery({
+    queryKey: [...keys, "permissions", panel.id],
+    queryFn: ({ signal }) =>
+      roleRequest(panel.id + "/permissions", {
+        schema: roleSchemas.assigned,
+        report,
+        signal,
+      }),
+    enabled: Boolean(panel.id),
+    retry: false,
+  });
+  const catalog = useQuery({
+    queryKey: [...keys, "permissionCatalog"],
+    queryFn: ({ signal }) =>
+      roleRequest("/api/v1/Permission/GetAllPermissions", {
+        schema: roleSchemas.catalog,
+        report,
+        signal,
+      }),
+    enabled: panel.mode === "assign",
+    retry: false,
+  });
+  const entry = detail.data?.role;
+  const permissions = assigned.data?.permissions ?? [];
+  const available = (catalog.data?.permissions ?? []).filter(
+    (permission) => !permissions.some((item) => item.id === permission.id),
+  );
+  const removing = permissions.find(
+    (permission) => permission.id === selection[0],
+  );
 
-  function show(mode, role) {
-    setPanel({ mode, id: role?.id });
-    setError("");
+  function show(mode, id = panel.id) {
+    if (pending.current) return;
+    setPanel({ mode, id });
     setSelection([]);
-  }
-
-  function save(data) {
-    const { mode } = panel;
-    const deleting = mode === "delete";
-    const creating = mode === "create";
-    const suffix = deleting
-      ? "DeleteRole"
-      : creating
-        ? "CreateRole"
-        : "UpdateRole";
-    const route = "/api/v1/Role/" + suffix;
-    const method = deleting ? "DELETE" : creating ? "POST" : "PUT";
-    let conflict = "";
-    if (deleting) {
-      if (entry.system) conflict = "System roles cannot be deleted.";
-      else if (users.some((user) => user.roleIds.includes(entry.id)))
-        conflict = "This role is assigned to a user.";
-    } else if (entry?.system && entry.name !== data.name) {
-      conflict = "System roles cannot be renamed.";
-    } else if (
-      roles.some(
-        (role) =>
-          role.id !== entry?.id &&
-          role.name.toLowerCase() === data.name.toLowerCase(),
-      )
-    ) {
-      conflict = "A role with this name already exists.";
-    }
     setError("");
-    if (conflict) {
-      setError(conflict);
-      report(method, route, 409, conflict);
+  }
+  function close() {
+    show(null, null);
+  }
+  async function refresh() {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: keys }),
+      client.invalidateQueries({ queryKey: ["users", accountId] }),
+    ]);
+  }
+  async function saveRole(values) {
+    if (pending.current) return;
+    pending.current = true;
+    try {
+      const creating = panel.mode === "create";
+      await roleRequest(creating ? "CreateRole" : "UpdateRole", {
+        report,
+        method: creating ? "POST" : "PUT",
+        body: creating ? values : { ...values, roleId: panel.id },
+      });
+      toast.success(creating ? "Role created." : "Role updated.");
+      await refresh();
+      setPanel(
+        creating ? { mode: null, id: null } : { mode: "view", id: panel.id },
+      );
+    } finally {
+      pending.current = false;
+    }
+  }
+  async function mutate() {
+    if (pending.current) return;
+    const deleting = panel.mode === "delete";
+    const assigning = panel.mode === "assign";
+    if (assigning && !selection.length) {
+      setError("Select at least one permission.");
       return;
     }
-    const id = entry?.id ?? Math.max(0, ...roles.map((item) => item.id)) + 1;
-    setRoles((current) => {
-      if (deleting) return current.filter((item) => item.id !== id);
-      if (creating) return [...current, { ...data, id, permissionIds: [] }];
-      return current.map((role) =>
-        role.id === id ? { ...role, ...data } : role,
-      );
-    });
-    toast.success(
-      deleting
-        ? "Deleted role " + entry.name + "."
-        : "Saved role " + data.name + " · ID " + id + ".",
-    );
-    report(method, route, 200, null);
-    setPanel(closedPanel);
-  }
-
-  function changePermissions(remove) {
-    if (selection.length === 0) return;
-    const route =
-      "/api/v1/Role/" +
-      entry.id +
-      "/permissions" +
-      (remove ? "/" + selection[0] : "");
-    const method = remove ? "DELETE" : "PATCH";
+    pending.current = true;
+    setSaving(true);
     setError("");
-    setRoles((current) =>
-      current.map((role) =>
-        role.id === entry.id
-          ? {
-              ...role,
-              permissionIds: remove
-                ? role.permissionIds.filter((id) => id !== selection[0])
-                : [...new Set([...role.permissionIds, ...selection])],
-            }
-          : role,
-      ),
-    );
-    const names = permissions
-      .filter((item) => selection.includes(item.id))
-      .map((item) => item.name + " (#" + item.id + ")");
-    toast.success(
-      (remove ? "Removed " : "Assigned ") +
-        names.join(", ") +
-        (remove ? " from " : " to ") +
-        entry.name +
-        ".",
-    );
-    report(method, route, 200, null);
-    setPanel(closedPanel);
+    try {
+      const path = deleting
+        ? "DeleteRole"
+        : panel.id + "/permissions" + (assigning ? "" : "/" + selection[0]);
+      const body = deleting
+        ? { roleId: panel.id }
+        : assigning
+          ? { permissionIds: selection }
+          : undefined;
+      await roleRequest(path, {
+        report,
+        method: assigning ? "PATCH" : "DELETE",
+        body,
+      });
+      toast.success(
+        deleting
+          ? "Role deleted."
+          : assigning
+            ? "Permissions assigned."
+            : "Permission removed.",
+      );
+      await refresh();
+      setPanel(
+        deleting ? { mode: null, id: null } : { mode: "view", id: panel.id },
+      );
+      setSelection([]);
+    } catch (failure) {
+      setError(roleError(failure));
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
   }
 
   return (
@@ -134,68 +187,131 @@ export default function RolePage() {
       <PageHeading
         title="Roles"
         description="Manage roles and assign or remove permissions."
-        action={<Button onClick={() => show("create")}>Create role</Button>}
+        action={
+          <Button onClick={() => show("create", null)}>Create role</Button>
+        }
       />
-
       <Card className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4">
-          <h2 className="font-semibold">Role list</h2>
-          <Badge variant="secondary">{roles.length} roles</Badge>
-        </div>
-        {roles.length ? (
-          <CatalogTable
-            entries={roles}
-            onSelect={(role) => show("view", role)}
-          />
-        ) : (
-          <EmptyState>No roles to display.</EmptyState>
-        )}
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Role list</CardTitle>
+          {list.data && (
+            <Badge variant="secondary">{list.data.roles.length} roles</Badge>
+          )}
+        </CardHeader>
+        <CardContent>
+          <QueryState query={list}>
+            {(data) =>
+              data.roles.length ? (
+                <CatalogTable
+                  entries={data.roles.map((role) => ({
+                    ...role,
+                    id: role.roleId,
+                  }))}
+                  onSelect={(role) => show("view", role.id)}
+                />
+              ) : (
+                <EmptyState>No roles to display.</EmptyState>
+              )
+            }
+          </QueryState>
+        </CardContent>
       </Card>
-      {panel.mode === "view" && entry && (
-        <EditorSheet
+      {panel.mode === "create" && (
+        <RoleEditor
           returnFocus={returnFocus}
+          onClose={close}
+          onSave={saveRole}
+        />
+      )}
+      {panel.mode === "view" && (
+        <EditorSheet
           title="Role details"
-          onClose={() => setPanel(closedPanel)}
+          returnFocus={returnFocus}
+          onClose={close}
         >
-          <CatalogDetails entry={entry} />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={() => show("edit", entry)}>Edit role</Button>
-            <Button variant="destructive" onClick={() => show("delete", entry)}>
-              Delete role
-            </Button>
-          </div>
+          <QueryState query={detail}>
+            {(data) => (
+              <>
+                <CatalogDetails
+                  entry={{ ...data.role, id: data.role.roleId }}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => show("edit")}>Edit role</Button>
+                  <Button
+                    variant="destructive"
+                    disabled={isBuiltIn(data.role.name)}
+                    onClick={() => show("delete")}
+                  >
+                    Delete role
+                  </Button>
+                </div>
+                {isBuiltIn(data.role.name) && (
+                  <p className="text-sm text-muted-foreground">
+                    System roles have a fixed name and cannot be deleted.
+                  </p>
+                )}
+              </>
+            )}
+          </QueryState>
           <section className="flex flex-col gap-3 border-t pt-4">
-            <h3 className="font-semibold">Manage permissions</h3>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" onClick={() => show("assign", entry)}>
-                Assign permissions
-              </Button>
-              <Button variant="outline" onClick={() => show("remove", entry)}>
-                Remove permission
-              </Button>
-            </div>
+            <h3 className="font-semibold">Assigned permissions</h3>
+            <QueryState query={assigned}>
+              {(data) =>
+                data.permissions.length ? (
+                  <ul className="flex flex-col gap-2">
+                    {data.permissions.map((permission) => (
+                      <li
+                        key={permission.id}
+                        className="flex items-center justify-between gap-3"
+                      >
+                        <span className="wrap-anywhere">{permission.name}</span>
+                        <Button
+                          variant="outline"
+                          disabled={!detail.isSuccess}
+                          onClick={() => {
+                            show("remove");
+                            setSelection([permission.id]);
+                          }}
+                        >
+                          Remove
+                          <span className="sr-only"> {permission.name}</span>
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyState>This role has no permissions.</EmptyState>
+                )
+              }
+            </QueryState>
+            <Button
+              variant="outline"
+              disabled={!assigned.isSuccess || !detail.isSuccess}
+              onClick={() => show("assign")}
+            >
+              Assign permissions
+            </Button>
           </section>
         </EditorSheet>
       )}
-      {(panel.mode === "create" || panel.mode === "edit") && (
-        <CatalogEditor
+      {panel.mode === "edit" && entry && (
+        <RoleEditor
+          entry={entry}
           returnFocus={returnFocus}
-          title={panel.mode === "create" ? "Create role" : "Edit role"}
-          initial={entry}
-          onClose={() => setPanel(closedPanel)}
-          onSave={save}
-          error={error}
+          onClose={() => show("view")}
+          onSave={saveRole}
         />
       )}
       {panel.mode === "delete" && entry && (
         <ConfirmAction
-          returnFocus={returnFocus}
           title="Delete role"
-          error={error}
+          returnFocus={returnFocus}
+          onClose={() => show("view")}
+          onConfirm={mutate}
+          pending={saving}
           danger
-          confirmLabel="Delete role"
-          onClose={() => show("view", entry)}
-          onConfirm={() => save()}
+          error={error}
+          confirmLabel={saving ? "Deleting…" : "Delete role"}
         >
           <p>
             Delete role <strong>{entry.name}</strong>?
@@ -204,133 +320,92 @@ export default function RolePage() {
       )}
       {panel.mode === "assign" && entry && (
         <EditorSheet
-          returnFocus={returnFocus}
           title="Assign permissions"
-          onClose={() => show("view", entry)}
+          returnFocus={returnFocus}
+          onClose={() => show("view")}
         >
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              changePermissions(false);
-            }}
-          >
-            <FieldGroup>
-              <p className="text-sm text-muted-foreground">
-                Role · {entry.name}
-              </p>
-              <FieldSet>
-                <FieldLegend>Select one or more permissions</FieldLegend>
-                {permissions.map((item) => (
-                  <Field orientation="horizontal" key={item.id}>
-                    <Checkbox
-                      id={"choice-" + item.id}
-                      checked={selection.includes(item.id)}
-                      onCheckedChange={(checked) =>
-                        setSelection(
-                          checked
-                            ? [...selection, item.id]
-                            : selection.filter((id) => id !== item.id),
-                        )
-                      }
-                    />
-                    <FieldLabel htmlFor={"choice-" + item.id}>
-                      {item.name}{" "}
-                      <span className="text-sm text-muted-foreground">
-                        #{item.id}
-                      </span>
-                    </FieldLabel>
-                  </Field>
-                ))}
-              </FieldSet>
-              {permissions.length === 0 && (
-                <EmptyState>No permissions to display.</EmptyState>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => show("view", entry)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={selection.length === 0}>
-                  Assign permissions
-                </Button>
-              </div>
-            </FieldGroup>
-          </form>
+          <p className="text-sm text-muted-foreground">Role · {entry.name}</p>
+          <QueryState query={assigned}>
+            {() => (
+              <QueryState query={catalog}>
+                {() =>
+                  available.length ? (
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void mutate();
+                      }}
+                    >
+                      <FieldGroup>
+                        <FieldSet>
+                          <FieldLegend>
+                            Select one or more permissions
+                          </FieldLegend>
+                          {available.map((permission) => (
+                            <Field key={permission.id} orientation="horizontal">
+                              <Checkbox
+                                id={"permission-" + permission.id}
+                                disabled={saving}
+                                checked={selection.includes(permission.id)}
+                                onCheckedChange={(checked) =>
+                                  setSelection((current) =>
+                                    checked
+                                      ? [...current, permission.id]
+                                      : current.filter(
+                                          (id) => id !== permission.id,
+                                        ),
+                                  )
+                                }
+                              />
+                              <FieldLabel
+                                htmlFor={"permission-" + permission.id}
+                              >
+                                {permission.name} (#{permission.id})
+                              </FieldLabel>
+                            </Field>
+                          ))}
+                        </FieldSet>
+                        {error && <p role="alert">{error}</p>}
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={saving}
+                            onClick={() => show("view")}
+                          >
+                            Cancel
+                          </Button>
+                          <Button disabled={saving || selection.length === 0}>
+                            {saving ? "Assigning…" : "Assign permissions"}
+                          </Button>
+                        </div>
+                      </FieldGroup>
+                    </form>
+                  ) : (
+                    <EmptyState>
+                      No unassigned permissions available.
+                    </EmptyState>
+                  )
+                }
+              </QueryState>
+            )}
+          </QueryState>
         </EditorSheet>
       )}
       {panel.mode === "remove" && entry && (
-        <EditorSheet
-          returnFocus={returnFocus}
-          title="Remove permission"
-          onClose={() => show("view", entry)}
-        >
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              setPanel({ mode: "confirm-remove", id: entry.id });
-            }}
-          >
-            <FieldGroup>
-              <p className="text-sm text-muted-foreground">
-                Role · {entry.name}
-              </p>
-              <FormField label="Permission">
-                <NativeSelect
-                  className="w-full"
-                  required
-                  value={selection[0] ?? ""}
-                  onChange={(event) =>
-                    setSelection(
-                      event.target.value ? [Number(event.target.value)] : [],
-                    )
-                  }
-                >
-                  <option value="">Select a permission</option>
-                  {permissions.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name} (#{item.id})
-                    </option>
-                  ))}
-                </NativeSelect>
-              </FormField>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => show("view", entry)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit">Continue</Button>
-              </div>
-            </FieldGroup>
-          </form>
-        </EditorSheet>
-      )}
-      {panel.mode === "confirm-remove" && entry && (
         <ConfirmAction
+          title="Remove permission"
           returnFocus={returnFocus}
-          title="Confirm permission removal"
-          error={error}
+          onClose={() => show("view")}
+          onConfirm={mutate}
+          pending={saving}
           danger
-          confirmLabel="Remove permission"
-          onClose={() => {
-            setError("");
-            setPanel({ mode: "remove", id: entry.id });
-          }}
-          onConfirm={() => changePermissions(true)}
+          error={error}
+          confirmLabel={saving ? "Removing…" : "Remove permission"}
         >
           <p>
-            Remove{" "}
-            <strong>
-              {permissions.find((item) => item.id === selection[0])?.name} (#
-              {selection[0]})
-            </strong>{" "}
-            from <strong>{entry.name}</strong>?
+            Remove <strong>{removing?.name ?? "#" + selection[0]}</strong> from{" "}
+            <strong>{entry.name}</strong>?
           </p>
         </ConfirmAction>
       )}

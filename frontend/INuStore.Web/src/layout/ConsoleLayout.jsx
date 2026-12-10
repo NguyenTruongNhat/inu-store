@@ -63,7 +63,8 @@ export default function ConsoleLayout() {
           <div className="flex items-center gap-2">
             <SidebarTrigger />
             <Badge variant="secondary">
-              {location.pathname.startsWith("/users")
+              {location.pathname.startsWith("/users") ||
+              location.pathname === "/roles"
                 ? "Live API"
                 : "Demo data"}
             </Badge>

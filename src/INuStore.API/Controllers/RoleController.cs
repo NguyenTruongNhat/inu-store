@@ -11,6 +11,12 @@ namespace INuStore.API.Controllers;
 [ApiVersion("1")]
 public class RoleController(IRoleService roleService) : ApiController
 {
+    [HttpGet("{roleId:int}/permissions")]
+    [Validate<Request.RoleIdRoute>]
+    public async Task<IActionResult> GetRolePermissions(
+        [FromRoute] Request.RoleIdRoute route, CancellationToken cancellationToken = default)
+        => Ok(await roleService.GetRolePermissions(route.RoleId, cancellationToken));
+
     [HttpGet("GetAllRoles")]
     public async Task<IActionResult> GetAllRoles(CancellationToken cancellationToken = default)
         => Ok(await roleService.GetAllRoles(cancellationToken));

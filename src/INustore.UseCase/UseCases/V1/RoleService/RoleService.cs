@@ -6,11 +6,21 @@ using INuStore.Domain.Enums;
 using INuStore.Domain.Exceptions;
 using INuStore.UseCase.Abstractions.Services;
 using INuStore.UseCase.Abstractions.UnitOfWork;
+using PermissionResponse = INuStore.Contract.Service.V1.Permission.Response.PermissionResponse;
 
 namespace INuStore.UseCase.UseCases.V1.RoleService;
 
 public sealed class RoleService(IUnitOfWork unitOfWork, IMapper mapper) : IRoleService
 {
+    public async Task<Result<Response.GetRolePermissionsResponse>> GetRolePermissions(
+        int roleId, CancellationToken cancellationToken = default)
+    {
+        _ = await FindRoleAsync(roleId, cancellationToken);
+        var permissions = await unitOfWork.PermissionRepository.GetByRoleIdAsync(roleId, cancellationToken);
+        var response = mapper.Map<List<PermissionResponse>>(permissions);
+        return Result.Success(new Response.GetRolePermissionsResponse(roleId, response));
+    }
+
     public async Task<Result<Response.GetAllRolesResponse>> GetAllRoles(CancellationToken cancellationToken = default)
     {
         var roles = await unitOfWork.RoleRepository.GetAllAsync(cancellationToken);

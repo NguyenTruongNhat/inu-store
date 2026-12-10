@@ -1,6 +1,6 @@
 # INuStore Web
 
-INuStore Web là ứng dụng React để thực hành các luồng quản trị của INuStore, từ đăng nhập đến quản lý người dùng, vai trò, quyền, tham số và tệp. Đăng ký, đăng nhập, làm mới phiên, đăng xuất và hai trang Users gọi ASP.NET Core API. Các trang console còn lại dùng dữ liệu demo trong trình duyệt.
+INuStore Web là ứng dụng React để thực hành các luồng quản trị của INuStore, từ đăng nhập đến quản lý người dùng, vai trò, quyền, tham số và tệp. Đăng ký, đăng nhập, làm mới phiên, đăng xuất, Users và Roles gọi ASP.NET Core API. Các trang console còn lại dùng dữ liệu demo trong trình duyệt.
 
 ## Chạy trên máy local
 
@@ -33,11 +33,13 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 | `/login`, `/register`         | Đăng nhập và tạo tài khoản qua API.                                                  |
 | `/`                           | Tổng quan console sau khi đăng nhập.                                                 |
 | `/users`, `/users/:userId`    | Admin phân trang, tải thêm, tạo/sửa/xóa tài khoản, quản lý vai trò và xem quyền qua API. |
-| `/roles`                      | Admin xem danh sách, mở chi tiết và thực hành quản lý vai trò.                       |
+| `/roles`                      | Admin xem danh sách, chi tiết, tạo/sửa/xóa role và gán/gỡ permission qua API.          |
 | `/permissions`, `/parameters` | Admin thực hành quản lý quyền và tham số ứng dụng.                                   |
 | `/files`                      | Mô phỏng upload trực tiếp, upload bằng URL ký sẵn, upload nhiều phần và tải tệp mẫu. |
 
-Console đọc dữ liệu từ [demoStore.js](src/layout/demoStore.js). Ví dụ, khi Admin gán vai trò trong trang chi tiết Users, thay đổi được giữ trong bộ nhớ của tab và bảng Request / Response hiển thị kết quả mô phỏng. Tải lại trang hoặc đăng xuất sẽ đặt lại dữ liệu demo. Users lưu chế độ hiển thị và phân trang trong URL.
+Users và Roles quản lý dữ liệu API bằng TanStack Query, dùng phiên đăng nhập hiện tại và hiển thị kết quả thật trong Request / Response. Users lưu chế độ hiển thị và phân trang trong URL. Các trang demo đọc dữ liệu từ [demoStore.js](src/layout/demoStore.js) và đặt lại dữ liệu khi đăng xuất.
+
+Trang Roles gọi `GetAllRoles`, `GetRoleById`, `CreateRole`, `UpdateRole` và `DeleteRole` dưới `/api/v1/Role`. Sheet chi tiết đọc quyền đã gán qua `GET /api/v1/Role/{roleId}/permissions`. Danh mục quyền lấy từ `GET /api/v1/Permission/GetAllPermissions`; gán qua `PATCH /api/v1/Role/{roleId}/permissions` và gỡ qua `DELETE /api/v1/Role/{roleId}/permissions/{permissionId}`. Các thao tác này yêu cầu Admin. Role hệ thống có tên cố định và được phép sửa description cùng danh sách permission.
 
 Trang Files có hai liên kết chạy thử luồng S3 thật khi dùng backend Development với profile HTTPS và cấu hình S3. Trang [`/upload-test`](https://localhost:7005/upload-test) dùng URL ký sẵn cho cả tệp. Trang [`/multipart-upload-test`](https://localhost:7005/multipart-upload-test) chia tệp và tải từng phần bằng URL ký sẵn. Mã HTML của hai trang nằm ở [presign.url.demo](../presign.url.demo/index.html) và [multipart.upload.demo](../multipart.upload.demo/index.html).
 

@@ -29,49 +29,21 @@ export function permissionError(error) {
   return error.message || "The request failed.";
 }
 
-async function request(
-  action,
-  { report, signal, method = "GET", body, schema } = {},
-) {
+async function request(action, { signal, method = "GET", body, schema } = {}) {
   const route = "/api/v1/Permission/" + action;
-  const started = performance.now();
-  try {
-    const { data, status } = await authenticatedRequest(route, {
-      method,
-      body,
-      signal,
-      includeResponse: true,
-    });
-    if (data?.isSuccess !== true)
-      throw new ApiError("The API returned an invalid result.", { status });
-    const parsed = schema?.safeParse(data.value);
-    if (parsed && !parsed.success)
-      throw new ApiError("The API returned invalid data.", { status });
-    const value = parsed ? parsed.data : null;
-    if (!signal?.aborted)
-      report?.(
-        method,
-        route,
-        status,
-        value,
-        undefined,
-        true,
-        Math.round(performance.now() - started),
-      );
-    return value;
-  } catch (error) {
-    if (!signal?.aborted)
-      report?.(
-        method,
-        route,
-        error.status,
-        permissionError(error),
-        undefined,
-        true,
-        Math.round(performance.now() - started),
-      );
-    throw error;
-  }
+  const { data, status } = await authenticatedRequest(route, {
+    method,
+    body,
+    signal,
+    includeResponse: true,
+  });
+  if (data?.isSuccess !== true)
+    throw new ApiError("The API returned an invalid result.", { status });
+  const parsed = schema?.safeParse(data.value);
+  if (parsed && !parsed.success)
+    throw new ApiError("The API returned invalid data.", { status });
+  const value = parsed ? parsed.data : null;
+  return value;
 }
 
 export function getPermissions(options) {

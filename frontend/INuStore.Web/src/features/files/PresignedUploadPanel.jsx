@@ -14,11 +14,7 @@ import {
   presignedError,
 } from "./api.js";
 
-export default function PresignedUploadPanel({
-  report,
-  fillDownloadId,
-  onBusyChange,
-}) {
+export default function PresignedUploadPanel({ fillDownloadId, onBusyChange }) {
   const [file, setFile] = useState(null);
   const [ticket, setTicket] = useState(null);
   const [step, setStep] = useState("ticket");
@@ -34,7 +30,6 @@ export default function PresignedUploadPanel({
     setStep("confirm");
     try {
       const uploaded = await completePresignedUpload(currentTicket.fileId, {
-        report,
         signal,
       });
       setResult(uploaded);
@@ -63,7 +58,7 @@ export default function PresignedUploadPanel({
         let currentTicket = ticket;
         if (!currentTicket) {
           setStep("ticket");
-          currentTicket = await createPresignedUpload(file, { report, signal });
+          currentTicket = await createPresignedUpload(file, { signal });
           setTicket(currentTicket);
         }
         if (step === "confirm") {
@@ -74,7 +69,7 @@ export default function PresignedUploadPanel({
         if (Date.parse(currentTicket.expiresAtUtc) <= Date.now())
           throw new Error("The upload URL has expired. Start a new upload.");
         try {
-          await uploadToPresignedUrl(currentTicket, file, { report, signal });
+          await uploadToPresignedUrl(currentTicket, file, { signal });
         } catch (uploadFailure) {
           signal.throwIfAborted();
           // The object may exist even when the browser did not receive the PUT response.

@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useOutletContext } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
@@ -46,7 +45,6 @@ export default function RolePage() {
 }
 
 function RoleWorkspace({ accountId }) {
-  const report = useOutletContext();
   const client = useQueryClient();
   const keys = roleKeys(accountId);
   const returnFocus = useRef(null);
@@ -58,7 +56,7 @@ function RoleWorkspace({ accountId }) {
   const list = useQuery({
     queryKey: [...keys, "list"],
     queryFn: ({ signal }) =>
-      roleRequest("GetAllRoles", { schema: roleSchemas.list, report, signal }),
+      roleRequest("GetAllRoles", { schema: roleSchemas.list, signal }),
     retry: false,
   });
   const detail = useQuery({
@@ -66,7 +64,6 @@ function RoleWorkspace({ accountId }) {
     queryFn: ({ signal }) =>
       roleRequest("GetRoleById?roleId=" + panel.id, {
         schema: roleSchemas.detail,
-        report,
         signal,
       }),
     enabled: Boolean(panel.id),
@@ -77,7 +74,6 @@ function RoleWorkspace({ accountId }) {
     queryFn: ({ signal }) =>
       roleRequest(panel.id + "/permissions", {
         schema: roleSchemas.assigned,
-        report,
         signal,
       }),
     enabled: Boolean(panel.id),
@@ -88,7 +84,6 @@ function RoleWorkspace({ accountId }) {
     queryFn: ({ signal }) =>
       roleRequest("/api/v1/Permission/GetAllPermissions", {
         schema: roleSchemas.catalog,
-        report,
         signal,
       }),
     enabled: panel.mode === "assign",
@@ -124,7 +119,6 @@ function RoleWorkspace({ accountId }) {
     try {
       const creating = panel.mode === "create";
       await roleRequest(creating ? "CreateRole" : "UpdateRole", {
-        report,
         method: creating ? "POST" : "PUT",
         body: creating ? values : { ...values, roleId: panel.id },
       });
@@ -158,7 +152,6 @@ function RoleWorkspace({ accountId }) {
           ? { permissionIds: selection }
           : undefined;
       await roleRequest(path, {
-        report,
         method: assigning ? "PATCH" : "DELETE",
         body,
       });

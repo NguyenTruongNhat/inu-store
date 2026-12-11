@@ -8,12 +8,7 @@ import { fileIdSchema } from "./fileSchema.js";
 import { useFileTransfer } from "./useFileTransfer.js";
 import { getPresignedDownload, presignedError } from "./api.js";
 
-export default function PresignedDownloadPanel({
-  id,
-  onChange,
-  inputRef,
-  report,
-}) {
+export default function PresignedDownloadPanel({ id, onChange, inputRef }) {
   const [ticket, setTicket] = useState(null);
   const [expired, setExpired] = useState(false);
   const { busy, error, setError, run } = useFileTransfer();
@@ -40,7 +35,6 @@ export default function PresignedDownloadPanel({
     void run(async (signal) => {
       try {
         const result = await getPresignedDownload(requestedId, {
-          report,
           signal,
         });
         setTicket({ ...result, id: requestedId });

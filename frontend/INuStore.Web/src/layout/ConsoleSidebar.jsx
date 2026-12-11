@@ -52,12 +52,7 @@ export default function ConsoleSidebar() {
           <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
             <Package className="size-5" aria-hidden="true" />
           </span>
-          <span>
-            <strong className="block text-sm">INuStore</strong>
-            <span className="block text-xs text-muted-foreground">
-              Demo console
-            </span>
-          </span>
+          <strong className="block text-sm">INuStore</strong>
         </NavLink>
       </SidebarHeader>
       <SidebarContent>

@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useOutletContext } from "react-router";
 import { PageHeading } from "@/components/ConsolePage.jsx";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,7 +15,6 @@ export default function FilesPage() {
 }
 
 function FilesWorkspace() {
-  const report = useOutletContext();
   const [tab, setTab] = useState("direct");
   const [uploading, setUploading] = useState(false);
   const [downloadId, setDownloadId] = useState("");
@@ -26,12 +24,11 @@ function FilesWorkspace() {
     setDownloadId(id);
     downloadInput.current?.focus();
   }
-  const panelProps = { report, fillDownloadId, onBusyChange: setUploading };
+  const panelProps = { fillDownloadId, onBusyChange: setUploading };
   const downloadProps = {
     id: downloadId,
     onChange: setDownloadId,
     inputRef: downloadInput,
-    report,
   };
 
   return (

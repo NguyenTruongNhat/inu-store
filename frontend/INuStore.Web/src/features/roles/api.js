@@ -48,44 +48,19 @@ export function roleError(error) {
 
 export async function roleRequest(
   path,
-  { report, schema, method = "GET", body, signal } = {},
+  { schema, method = "GET", body, signal } = {},
 ) {
   const route = path.startsWith("/api/") ? path : "/api/v1/Role/" + path;
-  const started = performance.now();
-  try {
-    const { data, status } = await authenticatedRequest(route, {
-      method,
-      body,
-      signal,
-      includeResponse: true,
-    });
-    if (data?.isSuccess !== true)
-      throw new ApiError("The API returned an invalid result.", { status });
-    const parsed = schema?.safeParse(data.value);
-    if (parsed && !parsed.success)
-      throw new ApiError("The API returned invalid data.", { status });
-    if (!signal?.aborted)
-      report?.(
-        method,
-        route,
-        status,
-        parsed ? parsed.data : null,
-        undefined,
-        true,
-        Math.round(performance.now() - started),
-      );
-    return parsed ? parsed.data : null;
-  } catch (error) {
-    if (!signal?.aborted)
-      report?.(
-        method,
-        route,
-        error.status,
-        roleError(error),
-        undefined,
-        true,
-        Math.round(performance.now() - started),
-      );
-    throw error;
-  }
+  const { data, status } = await authenticatedRequest(route, {
+    method,
+    body,
+    signal,
+    includeResponse: true,
+  });
+  if (data?.isSuccess !== true)
+    throw new ApiError("The API returned an invalid result.", { status });
+  const parsed = schema?.safeParse(data.value);
+  if (parsed && !parsed.success)
+    throw new ApiError("The API returned invalid data.", { status });
+  return parsed ? parsed.data : null;
 }

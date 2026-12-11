@@ -26,49 +26,24 @@ export function parameterError(error) {
   return error.message || "The request failed.";
 }
 
-async function request(action, { report, signal, method = "GET", body } = {}) {
+async function request(action, { signal, method = "GET", body } = {}) {
   const route = "/api/v1/ApplicationParameter/" + action;
-  const started = performance.now();
-  try {
-    const { data, status } = await authenticatedRequest(route, {
-      method,
-      body,
-      signal,
-      includeResponse: true,
-    });
-    if (data?.isSuccess !== true)
-      throw new ApiError("The API returned an invalid result.", { status });
-    let value = null;
-    if (method === "GET") {
-      const parsed = responseSchema.safeParse(data.value);
-      if (!parsed.success)
-        throw new ApiError("The API returned invalid data.", { status });
-      value = parsed.data;
-    }
-    if (!signal?.aborted)
-      report?.(
-        method,
-        route,
-        status,
-        value,
-        undefined,
-        true,
-        Math.round(performance.now() - started),
-      );
-    return value;
-  } catch (error) {
-    if (!signal?.aborted)
-      report?.(
-        method,
-        route,
-        error.status,
-        parameterError(error),
-        undefined,
-        true,
-        Math.round(performance.now() - started),
-      );
-    throw error;
+  const { data, status } = await authenticatedRequest(route, {
+    method,
+    body,
+    signal,
+    includeResponse: true,
+  });
+  if (data?.isSuccess !== true)
+    throw new ApiError("The API returned an invalid result.", { status });
+  let value = null;
+  if (method === "GET") {
+    const parsed = responseSchema.safeParse(data.value);
+    if (!parsed.success)
+      throw new ApiError("The API returned invalid data.", { status });
+    value = parsed.data;
   }
+  return value;
 }
 
 export function getParameterByKey(key, options) {

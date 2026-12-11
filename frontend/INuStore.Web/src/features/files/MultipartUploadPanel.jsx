@@ -17,11 +17,7 @@ import {
   presignedError,
 } from "./api.js";
 
-export default function MultipartUploadPanel({
-  report,
-  fillDownloadId,
-  onBusyChange,
-}) {
+export default function MultipartUploadPanel({ fillDownloadId, onBusyChange }) {
   const [file, setFile] = useState(null);
   const [session, setSession] = useState(null);
   const [parts, setParts] = useState([]);
@@ -96,7 +92,7 @@ export default function MultipartUploadPanel({
         let currentSession = session;
         if (!currentSession) {
           setStep("Starting upload session…");
-          currentSession = await startMultipartUpload(file, { report, signal });
+          currentSession = await startMultipartUpload(file, { signal });
           setSession(currentSession);
         }
         if (
@@ -131,7 +127,7 @@ export default function MultipartUploadPanel({
           const ticket = await signMultipartPart(
             currentSession.id,
             partNumber,
-            { report, signal },
+            { signal },
           );
           const start = (partNumber - 1) * currentSession.partSize;
           const chunk = file.slice(
@@ -142,7 +138,7 @@ export default function MultipartUploadPanel({
             ticket,
             chunk,
             partNumber,
-            { report, signal },
+            { signal },
           );
           uploadedParts.push(uploaded);
           setParts([...uploadedParts]);
@@ -153,7 +149,7 @@ export default function MultipartUploadPanel({
         const uploaded = await completeMultipartUpload(
           currentSession.id,
           uploadedParts.sort((a, b) => a.partNumber - b.partNumber),
-          { report, signal },
+          { signal },
         );
         setResult(uploaded);
         setStep("Upload complete.");
@@ -174,7 +170,7 @@ export default function MultipartUploadPanel({
     try {
       await run(async (signal) => {
         try {
-          await abortMultipartUpload(session.id, { report, signal });
+          await abortMultipartUpload(session.id, { signal });
           clear();
           toast.success("Upload session cancelled.");
         } catch (failure) {

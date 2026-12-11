@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import RequestPanel from "@/components/RequestPanel.jsx";
 
 export default function AuthLayout({
   title,
@@ -22,7 +21,6 @@ export default function AuthLayout({
   pending,
   busyLabel,
   error,
-  preview,
   noValidate = false,
 }) {
   return (
@@ -61,7 +59,6 @@ export default function AuthLayout({
           {alternate}
         </CardFooter>
       </Card>
-      <RequestPanel preview={preview} />
     </main>
   );
 }

@@ -1,15 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
 import FormField from "@/components/FormField.jsx";
 import { Input } from "@/components/ui/input";
-import { useDemoStore } from "@/layout/demoStore.js";
 import { ApiError } from "@/lib/api.js";
 import { getValidationErrors } from "./api.js";
 import AuthLayout from "./AuthLayout.jsx";
 import { loginSchema } from "./loginSchema.js";
-import { login, loginRoute } from "./session.js";
+import { login } from "./session.js";
 
 function getReturnPath(value) {
   if (typeof value !== "string" || !/^\/(?![/\\])/.test(value)) return "/";
@@ -28,7 +27,6 @@ export default function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const returnTo = getReturnPath(location.state?.returnTo);
-  const [preview, setPreview] = useState(location.state?.preview ?? null);
   const submitting = useRef(false);
   const {
     register,
@@ -43,26 +41,8 @@ export default function LoginPage() {
   async function submit(values) {
     if (submitting.current) return;
     submitting.current = true;
-    setPreview(null);
-    const startedAt = performance.now();
-
-    function requestDetails(status, isSuccess) {
-      return {
-        live: true,
-        method: "POST",
-        route: loginRoute,
-        status,
-        durationMs: Math.round(performance.now() - startedAt),
-        response: { isSuccess },
-      };
-    }
-
     try {
-      const status = await login(values);
-      useDemoStore.getState().setPreview({
-        path: returnTo.split("#")[0],
-        ...requestDetails(status, true),
-      });
+      await login(values);
       navigate(returnTo, { replace: true });
     } catch (error) {
       const status = error instanceof ApiError ? error.status : undefined;
@@ -89,7 +69,6 @@ export default function LoginPage() {
               : "Could not sign in. Please try again.",
         });
       }
-      setPreview(requestDetails(status, false));
     } finally {
       submitting.current = false;
     }
@@ -116,7 +95,6 @@ export default function LoginPage() {
       pending={isSubmitting}
       busyLabel="Signing in…"
       error={errors.root?.server?.message}
-      preview={preview}
     >
       <FormField label="Username" error={errors.userName?.message}>
         <Input autoComplete="username" required {...register("userName")} />

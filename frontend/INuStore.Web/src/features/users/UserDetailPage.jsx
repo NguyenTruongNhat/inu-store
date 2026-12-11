@@ -1,11 +1,5 @@
 import { useRef, useState } from "react";
-import {
-  Link,
-  useLocation,
-  useNavigate,
-  useOutletContext,
-  useParams,
-} from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
@@ -58,7 +52,6 @@ export default function UserDetailPage() {
 }
 
 function UserDetail({ id }) {
-  const report = useOutletContext();
   const location = useLocation();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -76,27 +69,26 @@ function UserDetail({ id }) {
   const detail = useQuery({
     queryKey: [...keys, "detail", id],
     queryFn: ({ signal }) =>
-      userRequest("GetUserById?userId=" + id, { signal, report }),
+      userRequest("GetUserById?userId=" + id, { signal }),
     retry: false,
   });
   const enabled = Boolean(detail.data?.user);
   const roles = useQuery({
     queryKey: [...keys, "roles", id],
-    queryFn: ({ signal }) => userRequest(id + "/roles", { signal, report }),
+    queryFn: ({ signal }) => userRequest(id + "/roles", { signal }),
     enabled,
     retry: false,
   });
   const permissions = useQuery({
     queryKey: [...keys, "permissions", id],
-    queryFn: ({ signal }) =>
-      userRequest(id + "/permissions", { signal, report }),
+    queryFn: ({ signal }) => userRequest(id + "/permissions", { signal }),
     enabled,
     retry: false,
   });
   const catalog = useQuery({
     queryKey: [...keys, "roleCatalog"],
     queryFn: ({ signal }) =>
-      userRequest("/api/v1/Role/GetAllRoles", { signal, report }),
+      userRequest("/api/v1/Role/GetAllRoles", { signal }),
     enabled,
     retry: false,
   });
@@ -149,7 +141,7 @@ function UserDetail({ id }) {
         : mode === "replace"
           ? { roleIds: selected }
           : undefined;
-      await userRequest(route, { method, body, report });
+      await userRequest(route, { method, body });
       toast.success(deleting ? "User deleted." : "User roles updated.");
       await client.invalidateQueries({ queryKey: keys });
       if (deleting) {
@@ -305,7 +297,6 @@ function UserDetail({ id }) {
       {editing && user && (
         <UserEditor
           user={user}
-          report={report}
           returnFocus={returnFocus}
           onClose={() => setEditing(false)}
           onSaved={() => client.invalidateQueries({ queryKey: keys })}

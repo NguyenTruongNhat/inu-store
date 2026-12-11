@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useOutletContext } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
@@ -27,7 +26,6 @@ export default function PermissionPage() {
 }
 
 function PermissionWorkspace({ accountId }) {
-  const report = useOutletContext();
   const client = useQueryClient();
   const keys = permissionKeys(accountId);
   const returnFocus = useRef(null);
@@ -38,12 +36,12 @@ function PermissionWorkspace({ accountId }) {
   const [deleting, setDeleting] = useState(false);
   const list = useQuery({
     queryKey: [...keys, "list"],
-    queryFn: ({ signal }) => getPermissions({ report, signal }),
+    queryFn: ({ signal }) => getPermissions({ signal }),
     retry: false,
   });
   const detail = useQuery({
     queryKey: [...keys, "detail", panel.id],
-    queryFn: ({ signal }) => getPermissionById(panel.id, { report, signal }),
+    queryFn: ({ signal }) => getPermissionById(panel.id, { signal }),
     enabled: Boolean(panel.id),
     retry: false,
   });
@@ -76,8 +74,8 @@ function PermissionWorkspace({ accountId }) {
     pending.current = true;
     try {
       const creating = panel.mode === "create";
-      if (creating) await createPermission(values, { report });
-      else await updatePermission(panel.id, values, { report });
+      if (creating) await createPermission(values);
+      else await updatePermission(panel.id, values);
       toast.success(creating ? "Permission created." : "Permission updated.");
       await refresh();
       setPanel(
@@ -93,7 +91,7 @@ function PermissionWorkspace({ accountId }) {
     setDeleting(true);
     setError("");
     try {
-      await deletePermission(panel.id, { report });
+      await deletePermission(panel.id);
       toast.success("Permission deleted.");
       // Close before invalidating so the deleted detail is not fetched again.
       setPanel({ mode: null, id: null });

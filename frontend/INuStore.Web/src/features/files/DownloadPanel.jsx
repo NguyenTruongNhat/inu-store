@@ -8,7 +8,7 @@ import { downloadDirect, fileError } from "./api.js";
 import { fileIdSchema } from "./fileSchema.js";
 import { useFileTransfer } from "./useFileTransfer.js";
 
-export default function DownloadPanel({ id, onChange, inputRef, report }) {
+export default function DownloadPanel({ id, onChange, inputRef }) {
   const { busy, error, setError, run, cancel } = useFileTransfer();
   const [message, setMessage] = useState("");
   function download(event) {
@@ -22,7 +22,6 @@ export default function DownloadPanel({ id, onChange, inputRef, report }) {
     void run(async (signal) => {
       try {
         const { blob, name } = await downloadDirect(parsed.data, {
-          report,
           signal,
         });
         const url = URL.createObjectURL(blob);

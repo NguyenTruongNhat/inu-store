@@ -8,11 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { uploadDirect, fileError } from "./api.js";
 import { useFileTransfer } from "./useFileTransfer.js";
 
-export default function DirectUploadPanel({
-  report,
-  fillDownloadId,
-  onBusyChange,
-}) {
+export default function DirectUploadPanel({ fillDownloadId, onBusyChange }) {
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
   const fileInput = useRef(null);
@@ -34,7 +30,7 @@ export default function DirectUploadPanel({
     }
     void run(async (signal) => {
       try {
-        const uploaded = await uploadDirect(file, { report, signal });
+        const uploaded = await uploadDirect(file, { signal });
         setResult(uploaded);
         toast.success("File uploaded.");
       } catch (failure) {

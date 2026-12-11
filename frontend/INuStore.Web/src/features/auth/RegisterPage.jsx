@@ -1,17 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import FormField from "@/components/FormField.jsx";
 import { Input } from "@/components/ui/input";
-import { ApiError } from "@/lib/api.js";
-import {
-  getRegistrationErrors,
-  registerAccount,
-  registerRoute,
-} from "./api.js";
+import { getRegistrationErrors, registerAccount } from "./api.js";
 import AuthLayout from "./AuthLayout.jsx";
 import { passwordHint, registerSchema } from "./registerSchema.js";
 
@@ -19,7 +14,6 @@ export default function RegisterPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const returnTo = location.state?.returnTo;
-  const [preview, setPreview] = useState(null);
   const submitting = useRef(false);
   const {
     register,
@@ -41,22 +35,8 @@ export default function RegisterPage() {
   async function submit(values) {
     if (submitting.current) return;
     submitting.current = true;
-    setPreview(null);
-    const startedAt = performance.now();
-
-    function requestDetails(status, isSuccess) {
-      return {
-        live: true,
-        method: "POST",
-        route: registerRoute,
-        status,
-        durationMs: Math.round(performance.now() - startedAt),
-        response: { isSuccess },
-      };
-    }
-
     try {
-      const { status } = await mutation.mutateAsync(values);
+      await mutation.mutateAsync(values);
       reset();
       toast.success("Account created successfully.");
       navigate("/login", {
@@ -64,7 +44,6 @@ export default function RegisterPage() {
         state: {
           name: values.userName,
           returnTo,
-          preview: requestDetails(status, true),
         },
       });
     } catch (error) {
@@ -81,12 +60,6 @@ export default function RegisterPage() {
       if (message) {
         setError("root.server", { type: "server", message });
       }
-      setPreview(
-        requestDetails(
-          error instanceof ApiError ? error.status : undefined,
-          false,
-        ),
-      );
     } finally {
       mutation.reset();
       submitting.current = false;
@@ -114,7 +87,6 @@ export default function RegisterPage() {
       pending={isSubmitting || mutation.isPending}
       busyLabel="Registering…"
       error={errors.root?.server?.message}
-      preview={preview}
     >
       <FormField label="Username" error={errors.userName?.message}>
         <Input autoComplete="username" required {...register("userName")} />

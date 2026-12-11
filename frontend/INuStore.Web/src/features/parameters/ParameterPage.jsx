@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useOutletContext } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,7 +25,6 @@ export default function ParameterPage() {
 }
 
 function ParameterWorkspace({ accountId }) {
-  const report = useOutletContext();
   const client = useQueryClient();
   const returnFocus = useRef(null);
   const pending = useRef(false);
@@ -43,7 +41,7 @@ function ParameterWorkspace({ accountId }) {
   });
   const lookup = useQuery({
     queryKey: [...parameterKeys(accountId), lookupKey],
-    queryFn: ({ signal }) => getParameterByKey(lookupKey, { report, signal }),
+    queryFn: ({ signal }) => getParameterByKey(lookupKey, { signal }),
     enabled: Boolean(lookupKey),
     retry: false,
   });
@@ -60,8 +58,8 @@ function ParameterWorkspace({ accountId }) {
     if (pending.current) return;
     pending.current = true;
     try {
-      if (panel.mode === "edit") await updateParameter(values, { report });
-      else await createParameter(values, { report });
+      if (panel.mode === "edit") await updateParameter(values);
+      else await createParameter(values);
       toast.success("Parameter saved.");
       setPanel(null);
       reset({ key: values.key });

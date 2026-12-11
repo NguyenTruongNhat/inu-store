@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Link,
-  useLocation,
-  useOutletContext,
-  useSearchParams,
-} from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
 import { PageHeading } from "@/components/ConsolePage.jsx";
@@ -29,7 +24,6 @@ function positive(value) {
 }
 
 export default function UsersPage() {
-  const report = useOutletContext();
   const accountId = useAuthStore((state) => state.session?.account.id);
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
@@ -55,7 +49,7 @@ export default function UsersPage() {
       if (tab === "page")
         return userRequest(
           `GetAllUsers?pageIndex=${page}&pageSize=${pageSize}`,
-          { report, signal },
+          { signal },
         );
       let cursor;
       const items = [];
@@ -66,7 +60,6 @@ export default function UsersPage() {
           queryKey: [...userKeys(accountId), "batch", cursor ?? null],
           queryFn: () =>
             userRequest(`GetUsersLazy?pageSize=${pageSize}${after}`, {
-              report,
               signal,
             }),
         });
@@ -250,7 +243,6 @@ export default function UsersPage() {
       </Card>
       {creating && (
         <UserEditor
-          report={report}
           returnFocus={returnFocus}
           onClose={() => setCreating(false)}
           onSaved={() =>

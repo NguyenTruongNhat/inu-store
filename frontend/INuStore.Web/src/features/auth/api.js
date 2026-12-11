@@ -1,6 +1,6 @@
 import { ApiError, apiRequest } from "@/lib/api.js";
 
-export const registerRoute = "/api/v1/Auth/Register";
+const registerRoute = "/api/v1/Auth/Register";
 const registrationFields = ["userName", "email", "password"];
 const conflictFields = {
   "Username already exists.": "userName",
@@ -20,8 +20,6 @@ export async function registerAccount(body) {
       { status },
     );
   }
-
-  return { status };
 }
 
 export function getRegistrationErrors(error) {

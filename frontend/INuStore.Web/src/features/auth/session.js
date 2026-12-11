@@ -1,9 +1,8 @@
 import { create } from "zustand";
-import { useDemoStore } from "@/layout/demoStore.js";
 import { ApiError, apiRequest } from "@/lib/api.js";
 import { authStorageKey, readSession, useAuthStore } from "./sessionStore.js";
 
-export const loginRoute = "/api/v1/Auth/Login";
+const loginRoute = "/api/v1/Auth/Login";
 const refreshRoute = "/api/v1/Auth/RefreshToken";
 const revokeRoute = "/api/v1/Auth/RevokeToken";
 const authTimeout = 10000;
@@ -61,7 +60,6 @@ export function login(body) {
   return withSessionLock(async () => {
     const { data, status } = await postAuth(loginRoute, body);
     setSession(readAuthResponse(data, status));
-    return status;
   });
 }
 
@@ -198,8 +196,6 @@ export async function checkSession() {
 
 export function monitorSession() {
   useAuthStore.subscribe(({ session }, { session: previous }) => {
-    if (session?.account.id !== previous?.account.id)
-      useDemoStore.getState().reset();
     if (!sameTokens(session, previous)) void checkSession();
   });
   window.addEventListener("storage", (event) => {

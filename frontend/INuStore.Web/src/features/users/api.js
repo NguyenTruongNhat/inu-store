@@ -64,41 +64,17 @@ export function errorMessage(error) {
 
 export async function userRequest(
   suffix,
-  { report, method = "GET", body, signal } = {},
+  { method = "GET", body, signal } = {},
 ) {
   const route = suffix.startsWith("/api/") ? suffix : "/api/v1/User/" + suffix;
-  const started = performance.now();
-  try {
-    const { data, status } = await authenticatedRequest(route, {
-      method,
-      body,
-      signal,
-      includeResponse: true,
-    });
-    report?.(
-      method,
-      route,
-      status,
-      data?.value ?? null,
-      undefined,
-      true,
-      Math.round(performance.now() - started),
-    );
-    if (data?.isSuccess !== true || (method === "GET" && data.value == null)) {
-      throw new ApiError("The API returned an invalid result.", { status });
-    }
-    return method === "GET" ? readValue(route, data.value) : data.value;
-  } catch (error) {
-    if (!signal?.aborted)
-      report?.(
-        method,
-        route,
-        error.status,
-        errorMessage(error),
-        undefined,
-        true,
-        Math.round(performance.now() - started),
-      );
-    throw error;
+  const { data, status } = await authenticatedRequest(route, {
+    method,
+    body,
+    signal,
+    includeResponse: true,
+  });
+  if (data?.isSuccess !== true || (method === "GET" && data.value == null)) {
+    throw new ApiError("The API returned an invalid result.", { status });
   }
+  return method === "GET" ? readValue(route, data.value) : data.value;
 }

@@ -29,13 +29,7 @@ const createSchema = z.object({
 });
 const updateSchema = z.object({ userName: z.string(), email });
 
-export default function UserEditor({
-  user,
-  report,
-  onClose,
-  onSaved,
-  returnFocus,
-}) {
+export default function UserEditor({ user, onClose, onSaved, returnFocus }) {
   const {
     register,
     handleSubmit,
@@ -52,7 +46,6 @@ export default function UserEditor({
   async function save(values) {
     try {
       await userRequest(user ? "UpdateUser" : "CreateUser", {
-        report,
         method: user ? "PUT" : "POST",
         body: user ? { ...values, userId: user.userId } : values,
       });

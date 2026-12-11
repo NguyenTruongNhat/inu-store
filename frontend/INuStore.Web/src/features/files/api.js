@@ -19,48 +19,21 @@ export function fileError(error) {
   return error.message || "The request failed.";
 }
 
-function reportRequest(report, method, route, status, value, started) {
-  report?.(
-    method,
-    route,
-    status,
-    value,
-    undefined,
-    true,
-    Math.round(performance.now() - started),
-  );
-}
-
-export async function uploadDirect(file, { report, signal }) {
+export async function uploadDirect(file, { signal }) {
   const route = "/api/v1/Files/buffered";
-  const started = performance.now();
   const form = new FormData();
   form.append("file", file, file.name);
-  try {
-    const { data, status } = await authenticatedRequest(route, {
-      method: "POST",
-      body: form,
-      signal,
-      includeResponse: true,
-    });
-    signal.throwIfAborted();
-    const result = uploadedFileSchema.safeParse(data?.value);
-    if (data?.isSuccess !== true || !result.success)
-      throw new ApiError("The API returned invalid file data.", { status });
-    reportRequest(report, "POST", route, status, result.data, started);
-    return result.data;
-  } catch (error) {
-    if (!signal.aborted)
-      reportRequest(
-        report,
-        "POST",
-        route,
-        error.status,
-        fileError(error),
-        started,
-      );
-    throw error;
-  }
+  const { data, status } = await authenticatedRequest(route, {
+    method: "POST",
+    body: form,
+    signal,
+    includeResponse: true,
+  });
+  signal.throwIfAborted();
+  const result = uploadedFileSchema.safeParse(data?.value);
+  if (data?.isSuccess !== true || !result.success)
+    throw new ApiError("The API returned invalid file data.", { status });
+  return result.data;
 }
 
 function downloadName(disposition, id) {
@@ -84,40 +57,18 @@ function downloadName(disposition, id) {
   return safeName && safeName !== "." && safeName !== ".." ? safeName : id;
 }
 
-export async function downloadDirect(id, { report, signal }) {
+export async function downloadDirect(id, { signal }) {
   const route = "/api/v1/Files/" + encodeURIComponent(id);
-  const started = performance.now();
-  try {
-    const { data, status, headers } = await authenticatedRequest(route, {
-      signal,
-      responseType: "blob",
-      includeResponse: true,
-    });
-    signal.throwIfAborted();
-    if (!(data instanceof Blob))
-      throw new ApiError("The API returned invalid file content.", { status });
-    const name = downloadName(headers["content-disposition"], id);
-    reportRequest(
-      report,
-      "GET",
-      route,
-      status,
-      { id, fileName: name, size: data.size },
-      started,
-    );
-    return { blob: data, name };
-  } catch (error) {
-    if (!signal.aborted)
-      reportRequest(
-        report,
-        "GET",
-        route,
-        error.status,
-        fileError(error),
-        started,
-      );
-    throw error;
-  }
+  const { data, status, headers } = await authenticatedRequest(route, {
+    signal,
+    responseType: "blob",
+    includeResponse: true,
+  });
+  signal.throwIfAborted();
+  if (!(data instanceof Blob))
+    throw new ApiError("The API returned invalid file content.", { status });
+  const name = downloadName(headers["content-disposition"], id);
+  return { blob: data, name };
 }
 
 export function presignedError(error) {
@@ -132,38 +83,20 @@ export function presignedError(error) {
 
 async function requestPresigned(
   action,
-  { method = "GET", body, schema, report, signal },
+  { method = "GET", body, schema, signal },
 ) {
   const route = "/api/v1/Files/" + action;
-  const started = performance.now();
-  try {
-    const { data, status } = await authenticatedRequest(route, {
-      method,
-      body,
-      signal,
-      includeResponse: true,
-    });
-    signal.throwIfAborted();
-    const parsed = schema.safeParse(data?.value);
-    if (data?.isSuccess !== true || !parsed.success)
-      throw new ApiError("The API returned invalid file data.", { status });
-    const preview = { ...parsed.data };
-    if (preview.url) preview.url = "[redacted]";
-    if (preview.headers) preview.headers = "[redacted]";
-    reportRequest(report, method, route, status, preview, started);
-    return parsed.data;
-  } catch (error) {
-    if (!signal.aborted)
-      reportRequest(
-        report,
-        method,
-        route,
-        error.status,
-        presignedError(error),
-        started,
-      );
-    throw error;
-  }
+  const { data, status } = await authenticatedRequest(route, {
+    method,
+    body,
+    signal,
+    includeResponse: true,
+  });
+  signal.throwIfAborted();
+  const parsed = schema.safeParse(data?.value);
+  if (data?.isSuccess !== true || !parsed.success)
+    throw new ApiError("The API returned invalid file data.", { status });
+  return parsed.data;
 }
 
 export function createPresignedUpload(file, options) {
@@ -190,11 +123,9 @@ export function getPresignedDownload(id, options) {
     schema: presignedDownloadSchema,
   });
 }
-export async function uploadToPresignedUrl(ticket, file, { report, signal }) {
+export async function uploadToPresignedUrl(ticket, file, { signal }) {
   if (Date.parse(ticket.expiresAtUtc) <= Date.now())
     throw new ApiError("The upload URL has expired. Start a new upload.");
-  const started = performance.now();
-  let status;
   try {
     const response = await fetch(ticket.url, {
       method: "PUT",
@@ -204,19 +135,16 @@ export async function uploadToPresignedUrl(ticket, file, { report, signal }) {
       signal,
     });
     signal.throwIfAborted();
-    status = response.status;
+    const status = response.status;
     if (!response.ok)
       throw new ApiError("S3 rejected the upload (HTTP " + status + ").", {
         status,
       });
-    reportRequest(report, "PUT", "[S3 upload URL]", status, null, started);
   } catch (error) {
     const message =
       error instanceof TypeError
         ? "Could not reach S3. Check your connection and bucket CORS for this frontend origin, PUT and the required upload headers."
         : error.message;
-    if (!signal.aborted)
-      reportRequest(report, "PUT", "[S3 upload URL]", status, message, started);
     throw new Error(message, { cause: error });
   }
 }
@@ -250,40 +178,23 @@ export function completeMultipartUpload(id, parts, options) {
     { ...options, method: "POST", body: { parts }, schema: uploadedFileSchema },
   );
 }
-export async function abortMultipartUpload(id, { report, signal }) {
+export async function abortMultipartUpload(id, { signal }) {
   const route = "/api/v1/Files/" + multipartPath + encodeURIComponent(id);
-  const started = performance.now();
-  try {
-    const { status } = await authenticatedRequest(route, {
-      method: "DELETE",
-      signal,
-      includeResponse: true,
-    });
-    signal.throwIfAborted();
-    if (status !== 204)
-      throw new ApiError("The API did not confirm cancellation.", { status });
-    reportRequest(report, "DELETE", route, status, null, started);
-  } catch (error) {
-    if (!signal.aborted)
-      reportRequest(
-        report,
-        "DELETE",
-        route,
-        error.status,
-        error.message,
-        started,
-      );
-    throw error;
-  }
+  const { status } = await authenticatedRequest(route, {
+    method: "DELETE",
+    signal,
+    includeResponse: true,
+  });
+  signal.throwIfAborted();
+  if (status !== 204)
+    throw new ApiError("The API did not confirm cancellation.", { status });
 }
 export async function uploadMultipartPart(
   ticket,
   chunk,
   partNumber,
-  { report, signal },
+  { signal },
 ) {
-  const started = performance.now();
-  let status;
   try {
     if (Date.parse(ticket.expiresAtUtc) <= Date.now())
       throw new Error(
@@ -296,7 +207,7 @@ export async function uploadMultipartPart(
       signal,
     });
     signal.throwIfAborted();
-    status = response.status;
+    const status = response.status;
     if (!response.ok)
       throw new Error(
         "S3 rejected part " + partNumber + " (HTTP " + status + ").",
@@ -306,29 +217,12 @@ export async function uploadMultipartPart(
       throw new Error(
         "S3 did not expose ETag. Configure the bucket CORS ExposeHeaders to include ETag, then retry upload.",
       );
-    reportRequest(
-      report,
-      "PUT",
-      "[S3 part upload URL]",
-      status,
-      { partNumber, eTag },
-      started,
-    );
     return { partNumber, eTag };
   } catch (error) {
     const message =
       error instanceof TypeError
         ? "Could not reach S3. Check your connection and bucket CORS for PUT from this frontend origin."
         : error.message;
-    if (!signal.aborted)
-      reportRequest(
-        report,
-        "PUT",
-        "[S3 part upload URL]",
-        status,
-        { partNumber, error: message },
-        started,
-      );
     throw new Error(message, { cause: error });
   }
 }

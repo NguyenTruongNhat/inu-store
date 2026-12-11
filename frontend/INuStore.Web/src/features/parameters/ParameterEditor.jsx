@@ -1,5 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useApiFormErrors } from "@/hooks/use-api-form-errors.js";
 import { EditorSheet } from "@/components/ConsoleOverlays.jsx";
 import FormField from "@/components/FormField.jsx";
 import { FieldGroup } from "@/components/ui/field";
@@ -24,26 +25,18 @@ export default function ParameterEditor({
     resolver: zodResolver(parameterSchema),
     defaultValues: { key: parameter?.key ?? "", value: parameter?.value ?? "" },
   });
+  const handleApiError = useApiFormErrors({
+    setError,
+    fields: ["key", "value"],
+    getMessage: parameterError,
+    conflictField: "key",
+  });
+
   async function save(values) {
     try {
       await onSave(values);
     } catch (error) {
-      setError("root", { message: parameterError(error) });
-      if (error.status === 409)
-        setError("key", { message: parameterError(error) });
-      const validationErrors = Array.isArray(error.errors)
-        ? error.errors.map((item) => [item.code, item.message])
-        : Object.entries(error.errors ?? {});
-      for (const [key, message] of validationErrors) {
-        if (typeof key !== "string") continue;
-        const field = key.charAt(0).toLowerCase() + key.slice(1);
-        if (field === "key" || field === "value")
-          setError(field, {
-            message: Array.isArray(message)
-              ? message.join(" ")
-              : String(message),
-          });
-      }
+      handleApiError(error);
     }
   }
   return (

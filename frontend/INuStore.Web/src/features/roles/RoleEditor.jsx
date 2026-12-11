@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useApiFormErrors } from "@/hooks/use-api-form-errors.js";
 import { EditorSheet } from "@/components/ConsoleOverlays.jsx";
 import FormField from "@/components/FormField.jsx";
 import { FieldGroup } from "@/components/ui/field";
@@ -27,24 +28,17 @@ export default function RoleEditor({ entry, onClose, onSave, returnFocus }) {
       description: entry?.description ?? "",
     },
   });
+  const handleApiError = useApiFormErrors({
+    setError,
+    fields: ["name", "description"],
+    getMessage: roleError,
+  });
+
   async function save(values) {
     try {
       await onSave(values);
     } catch (error) {
-      setError("root", { message: roleError(error) });
-      const errors = Array.isArray(error.errors)
-        ? error.errors.map((item) => [item.code, item.message])
-        : Object.entries(error.errors ?? {});
-      for (const [key, message] of errors) {
-        if (typeof key !== "string") continue;
-        const field = key.charAt(0).toLowerCase() + key.slice(1);
-        if (["name", "description"].includes(field))
-          setError(field, {
-            message: Array.isArray(message)
-              ? message.join(" ")
-              : String(message),
-          });
-      }
+      handleApiError(error);
     }
   }
   return (

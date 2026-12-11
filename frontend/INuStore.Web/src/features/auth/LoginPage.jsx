@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import FormField from "@/components/FormField.jsx";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api.js";
-import { getValidationErrors } from "./api.js";
+import { getValidationErrors } from "@/lib/formErrors.js";
 import AuthLayout from "./AuthLayout.jsx";
 import { loginSchema } from "./loginSchema.js";
 import { login } from "./session.js";

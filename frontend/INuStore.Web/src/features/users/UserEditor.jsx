@@ -2,6 +2,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
+import { useApiFormErrors } from "@/hooks/use-api-form-errors.js";
 import { EditorSheet } from "@/components/ConsoleOverlays.jsx";
 import FormField from "@/components/FormField.jsx";
 import { FieldGroup } from "@/components/ui/field";
@@ -43,6 +44,12 @@ export default function UserEditor({ user, onClose, onSaved, returnFocus }) {
       password: "",
     },
   });
+  const handleApiError = useApiFormErrors({
+    setError,
+    fields: user ? ["userName", "email"] : ["userName", "email", "password"],
+    getMessage: errorMessage,
+  });
+
   async function save(values) {
     try {
       await userRequest(user ? "UpdateUser" : "CreateUser", {
@@ -53,21 +60,7 @@ export default function UserEditor({ user, onClose, onSaved, returnFocus }) {
       await onSaved();
       onClose();
     } catch (error) {
-      setError("root", { message: errorMessage(error) });
-      const fields = new Set(["userName", "email", "password"]);
-      const validationErrors = Array.isArray(error.errors)
-        ? error.errors.map((item) => [item.code, item.message])
-        : Object.entries(error.errors ?? {});
-      for (const [key, messages] of validationErrors) {
-        if (typeof key !== "string") continue;
-        const field = key.charAt(0).toLowerCase() + key.slice(1);
-        if (fields.has(field))
-          setError(field, {
-            message: Array.isArray(messages)
-              ? messages.join(" ")
-              : String(messages),
-          });
-      }
+      handleApiError(error);
     }
   }
   return (

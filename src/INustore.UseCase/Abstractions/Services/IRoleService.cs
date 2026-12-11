@@ -5,6 +5,8 @@ namespace INuStore.UseCase.Abstractions.Services;
 
 public interface IRoleService
 {
+    Task<Result<Response.GetRolePermissionsResponse>> GetRolePermissions(
+        int roleId, CancellationToken cancellationToken = default);
     Task<Result<Response.GetAllRolesResponse>> GetAllRoles(CancellationToken cancellationToken = default);
     Task<Result<Response.GetRoleByIdResponse>> GetRoleById(Query.GetRoleById request, CancellationToken cancellationToken = default);
     Task<Result> CreateRole(Command.CreateRole request, CancellationToken cancellationToken = default);

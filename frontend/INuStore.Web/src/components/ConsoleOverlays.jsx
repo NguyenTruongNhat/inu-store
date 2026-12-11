@@ -71,13 +71,14 @@ export function ConfirmAction({
   confirmLabel,
   danger,
   error,
+  pending = false,
   children,
 }) {
   return (
     <AlertDialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !pending) onClose();
       }}
     >
       <AlertDialogContent {...focusHandlers(returnFocus)}>
@@ -93,10 +94,11 @@ export function ConfirmAction({
           </Alert>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <Button
             variant={danger ? "destructive" : "default"}
             onClick={onConfirm}
+            disabled={pending}
           >
             {confirmLabel}
           </Button>

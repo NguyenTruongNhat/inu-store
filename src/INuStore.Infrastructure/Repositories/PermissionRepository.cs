@@ -18,6 +18,11 @@ public sealed class PermissionRepository : RepositoryBase<Permission, int>, IPer
             .OrderBy(permission => permission.Id)
             .ToListAsync(cancellationToken);
 
+    public Task<List<Permission>> GetByRoleIdAsync(int roleId, CancellationToken cancellationToken = default)
+        => FindAll(permission => permission.RolePermissions.Any(assignment => assignment.RoleId == roleId))
+            .OrderBy(permission => permission.Name)
+            .ToListAsync(cancellationToken);
+
     public Task<List<int>> GetExistingIdsAsync(IReadOnlyCollection<int> permissionIds, CancellationToken cancellationToken = default)
         => FindAll(permission => permissionIds.Contains(permission.Id))
             .Select(permission => permission.Id)

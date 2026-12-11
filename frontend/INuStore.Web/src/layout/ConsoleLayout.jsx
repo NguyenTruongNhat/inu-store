@@ -1,24 +1,18 @@
 import { LogOut } from "lucide-react";
 import { Suspense, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router";
+import { Outlet, useNavigate } from "react-router";
 import { toast } from "sonner";
-import RequestPanel from "@/components/RequestPanel.jsx";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { logout } from "@/features/auth/session.js";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
 import ConsoleSidebar from "./ConsoleSidebar.jsx";
-import { requestPreview } from "./demoData.js";
-import { useDemoStore } from "./demoStore.js";
 
 export default function ConsoleLayout() {
-  const location = useLocation();
   const navigate = useNavigate();
   const account = useAuthStore((state) => state.session?.account);
   const [signingOut, setSigningOut] = useState(false);
-  const preview = useDemoStore((state) => state.preview);
-  const setPreview = useDemoStore((state) => state.setPreview);
   if (!account) return null;
 
   async function signOut() {
@@ -30,13 +24,6 @@ export default function ConsoleLayout() {
     } finally {
       navigate("/login", { replace: true });
     }
-  }
-
-  function report(method, route, status, value, search = location.search) {
-    setPreview({
-      path: location.pathname + search,
-      ...requestPreview(method, route, status, value),
-    });
   }
 
   return (
@@ -52,7 +39,6 @@ export default function ConsoleLayout() {
         <header className="flex min-h-14 items-center justify-between gap-3 border-b bg-background px-4 sm:px-6">
           <div className="flex items-center gap-2">
             <SidebarTrigger />
-            <Badge variant="secondary">Demo data</Badge>
           </div>
           <div className="flex min-w-0 items-center gap-2">
             <strong
@@ -85,15 +71,8 @@ export default function ConsoleLayout() {
               </p>
             }
           >
-            <Outlet context={report} />
+            <Outlet />
           </Suspense>
-          <RequestPanel
-            preview={
-              preview?.path === location.pathname + location.search
-                ? preview
-                : null
-            }
-          />
         </main>
       </div>
     </SidebarProvider>

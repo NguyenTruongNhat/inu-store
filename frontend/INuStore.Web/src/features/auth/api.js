@@ -1,6 +1,7 @@
 import { ApiError, apiRequest } from "@/lib/api.js";
+import { getValidationErrors } from "@/lib/formErrors.js";
 
-export const registerRoute = "/api/v1/Auth/Register";
+const registerRoute = "/api/v1/Auth/Register";
 const registrationFields = ["userName", "email", "password"];
 const conflictFields = {
   "Username already exists.": "userName",
@@ -20,8 +21,6 @@ export async function registerAccount(body) {
       { status },
     );
   }
-
-  return { status };
 }
 
 export function getRegistrationErrors(error) {
@@ -39,33 +38,4 @@ export function getRegistrationErrors(error) {
   }
 
   return getValidationErrors(error, registrationFields);
-}
-
-export function getValidationErrors(error, fieldNames) {
-  const fields = {};
-  const unmatched = [];
-  const entries = Array.isArray(error.errors)
-    ? error.errors.map((entry) => [entry?.code, entry?.message])
-    : Object.entries(error.errors ?? {}).map(([key, messages]) => [
-        key,
-        Array.isArray(messages) ? messages.join(" ") : messages,
-      ]);
-
-  for (const [key, message] of entries) {
-    if (typeof message !== "string" || !message) continue;
-    const fieldName =
-      typeof key === "string" ? key.split(".").at(-1).toLowerCase() : "";
-    const field = fieldNames.find((name) => name.toLowerCase() === fieldName);
-    if (field) {
-      fields[field] ??= message;
-    } else {
-      unmatched.push(message);
-    }
-  }
-
-  return {
-    fields,
-    message:
-      unmatched.join(" ") || (Object.keys(fields).length ? "" : error.message),
-  };
 }

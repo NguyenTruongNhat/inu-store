@@ -1,6 +1,6 @@
 # INuStore Web
 
-INuStore Web là ứng dụng React để thực hành các luồng quản trị của INuStore, từ đăng nhập đến quản lý người dùng, vai trò, quyền, tham số và tệp. Đăng ký, đăng nhập, làm mới phiên và đăng xuất gọi ASP.NET Core API. Các thao tác trong console chạy trên dữ liệu demo trong trình duyệt.
+INuStore Web là ứng dụng React để thực hành đăng nhập và quản trị người dùng, vai trò, quyền, tham số và tệp qua ASP.NET Core API. Trang Overview cung cấp liên kết đến các màn hình.
 
 ## Chạy trên máy local
 
@@ -12,7 +12,7 @@ Cài Node.js và npm. Có thể bắt đầu với Node.js 24.x, tương thích 
 dotnet run --project src/INuStore.API/INuStore.API.csproj --launch-profile http
 ```
 
-Profile `http` mở API tại `http://localhost:6000`, đúng địa chỉ mặc định của Vite proxy. Dùng profile `https` khi cần mở các liên kết demo upload trên cổng 7005.
+Profile `http` mở API tại `http://localhost:6000`, đúng địa chỉ mặc định của Vite proxy.
 
 **Terminal frontend.** Từ thư mục gốc repository, chạy:
 
@@ -24,7 +24,7 @@ npm run dev
 
 Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173](http://localhost:5173). Đăng nhập bằng tài khoản INuStore hoặc tạo tài khoản ở `/register`. Dùng tài khoản có vai trò `Admin` khi cần thử các màn hình dành cho Admin.
 
-[.env](.env) đặt `API_PROXY_TARGET=http://localhost:6000`. Khi trình duyệt gửi request tới `/api/…`, Vite chuyển tiếp request sang địa chỉ này theo [vite.config.js](vite.config.js). Để dùng backend Development ở cổng khác hoặc backend mô phỏng, đổi `API_PROXY_TARGET` rồi khởi động lại Vite. Nếu Vite dùng cổng khác 5173, truy cập đúng URL terminal hiển thị. Với request gọi thẳng sang API, CORS của backend Development hiện cho phép origin `http://localhost:5173`. [Cấu hình API](../../src/INuStore.API/Program.cs)
+[.env](.env) đặt `API_PROXY_TARGET=http://localhost:6000`. Khi trình duyệt gửi request tới `/api/…`, Vite chuyển tiếp request sang địa chỉ này theo [vite.config.js](vite.config.js). Để dùng backend Development ở cổng khác, đổi `API_PROXY_TARGET` rồi khởi động lại Vite. Nếu Vite dùng cổng khác 5173, truy cập đúng URL terminal hiển thị. Với request gọi thẳng sang API, CORS của backend Development hiện cho phép origin `http://localhost:5173`. [Cấu hình API](../../src/INuStore.API/Program.cs)
 
 ## Các màn hình hiện có
 
@@ -32,14 +32,27 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 | ----------------------------- | ------------------------------------------------------------------------------------ |
 | `/login`, `/register`         | Đăng nhập và tạo tài khoản qua API.                                                  |
 | `/`                           | Tổng quan console sau khi đăng nhập.                                                 |
-| `/users`, `/users/:userId`    | Admin xem danh sách theo trang hoặc tải thêm, xem chi tiết và thử gán vai trò.       |
-| `/roles`                      | Admin xem danh sách, mở chi tiết và thực hành quản lý vai trò.                       |
-| `/permissions`, `/parameters` | Admin thực hành quản lý quyền và tham số ứng dụng.                                   |
-| `/files`                      | Mô phỏng upload trực tiếp, upload bằng URL ký sẵn, upload nhiều phần và tải tệp mẫu. |
+| `/users`, `/users/:userId`    | Admin phân trang, tải thêm, tạo/sửa/xóa tài khoản, quản lý vai trò và xem quyền qua API. |
+| `/roles`                      | Admin xem danh sách, chi tiết, tạo/sửa/xóa role và gán/gỡ permission qua API.          |
+| `/permissions`                | Admin lọc, xem chi tiết và tạo/sửa/xóa permission qua API.                            |
+| `/parameters`                 | Admin tìm theo key, tạo parameter và sửa value qua API.                          |
+| `/files`                      | Direct, Presigned, Multipart Upload và tải file theo ID. |
 
-Console đọc dữ liệu từ [demoStore.js](src/layout/demoStore.js). Ví dụ, khi Admin gán vai trò trong trang chi tiết Users, thay đổi được giữ trong bộ nhớ của tab và bảng Request / Response hiển thị kết quả mô phỏng. Tải lại trang hoặc đăng xuất sẽ đặt lại dữ liệu demo. Users lưu chế độ hiển thị và phân trang trong URL.
+Users, Roles, Permissions và Parameters quản lý dữ liệu API bằng TanStack Query và dùng phiên đăng nhập hiện tại. Users lưu chế độ hiển thị và phân trang trong URL.
 
-Trang Files có hai liên kết chạy thử luồng S3 thật khi dùng backend Development với profile HTTPS và cấu hình S3. Trang [`/upload-test`](https://localhost:7005/upload-test) dùng URL ký sẵn cho cả tệp. Trang [`/multipart-upload-test`](https://localhost:7005/multipart-upload-test) chia tệp và tải từng phần bằng URL ký sẵn. Mã HTML của hai trang nằm ở [presign.url.demo](../presign.url.demo/index.html) và [multipart.upload.demo](../multipart.upload.demo/index.html).
+Trang Roles gọi `GetAllRoles`, `GetRoleById`, `CreateRole`, `UpdateRole` và `DeleteRole` dưới `/api/v1/Role`. Sheet chi tiết đọc quyền đã gán qua `GET /api/v1/Role/{roleId}/permissions`. Danh mục quyền lấy từ `GET /api/v1/Permission/GetAllPermissions`; gán qua `PATCH /api/v1/Role/{roleId}/permissions` và gỡ qua `DELETE /api/v1/Role/{roleId}/permissions/{permissionId}`. Các thao tác này yêu cầu Admin. Role hệ thống có tên cố định và được phép sửa description cùng danh sách permission.
+
+Direct Upload gửi một trường `file` bằng FormData tới `POST /api/v1/Files/buffered`. Backend chọn nơi lưu theo application parameter `FileStorageProvider` có giá trị `Local` hoặc `S3`, với cấu hình storage tương ứng. Sau thành công, dùng Copy ID hoặc Use this ID để tải qua `GET /api/v1/Files/{id}`. Download nhận nội dung thật và tên file từ `Content-Disposition`. Thao tác dùng phiên đăng nhập của console.
+
+Presigned URL gọi `POST /api/v1/Files/presigned-upload`, PUT file lên S3 bằng URL và headers backend trả về, rồi gọi `POST /api/v1/Files/{id}/complete-upload`. Khi xác nhận thất bại, dùng Retry confirmation với cùng ID. Nếu PUT thất bại, UI thử xác nhận vì S3 có thể đã nhận file. Khi xác nhận trả 404, có thể retry upload bằng ticket còn hạn hoặc dùng Start new upload. Ticket và file được giữ trong bộ nhớ khi chuyển tab, được xóa khi rời trang hoặc đổi tài khoản.
+
+Download trong tab Presigned gọi `GET /api/v1/Files/{id}/download` và hiển thị liên kết cùng thời hạn. Khi hết hạn, dùng Get download link để lấy URL mới. Bucket S3 cần cho phép origin frontend thực tế (ví dụ `http://localhost:5173`), phương thức PUT và các header `Content-Type`, `If-None-Match`, `x-amz-meta-original-name`. Nếu đổi cổng Vite, cập nhật origin tương ứng trong CORS của bucket.
+
+Multipart Upload nhận file từ 1 byte đến 640 MiB. UI gọi `POST /api/v1/Files/multipart-uploads` để tạo phiên, lấy URL qua `POST /{id}/parts`, PUT từng phần tuần tự lên S3 và giữ ETag. Khi đủ phần, UI gửi `{ parts }` tới `POST /{id}/complete`. Retry upload tiếp tục từ phần chưa có ETag và xin URL mới. Retry completion dùng lại session cùng danh sách phần đã tải.
+
+Cancel session dừng request hiện tại, đợi vòng upload dừng rồi gọi `DELETE /api/v1/Files/multipart-uploads/{id}`. UI giữ session khi hủy thất bại. Sau khi bắt đầu complete, dùng Retry completion vì S3 có thể đã ghép file. Session hết hạn hoặc không còn truy cập được thì có thể bắt đầu upload mới. File và ETag nằm trong bộ nhớ của trang và được giữ khi chuyển tab. Rời trang hoặc đổi tài khoản sẽ dừng request phía trình duyệt và xóa state cục bộ.
+
+Multipart cần bucket CORS cho phép PUT từ origin frontend và expose response header `ETag`. Nếu trình duyệt không đọc được ETag, kiểm tra `ExposeHeaders` trong CORS S3 rồi retry upload. Download file multipart đã hoàn tất dùng panel liên kết Presigned và endpoint `GET /api/v1/Files/{id}/download`.
 
 ## Công nghệ sử dụng
 
@@ -49,9 +62,9 @@ Trang Files có hai liên kết chạy thử luồng S3 thật khi dùng backend
 | Vite 8, npm                            | Cài dependency từ lockfile, chạy dev server và đóng gói bản build.                                                                                                    |
 | React Router 7                         | Ánh xạ URL tới màn hình, chuyển về Login khi thiếu phiên và tải phần lớn màn hình theo route.                                                                         |
 | Tailwind CSS 4, shadcn/ui (Radix Nova) | Định kiểu và cung cấp component UI như bảng, sidebar, form và hộp thoại. Lucide cung cấp icon, Sonner hiển thị thông báo ngắn.                                        |
-| Axios, TanStack Query 5                | Axios gửi request và chuẩn hóa lỗi HTTP hoặc lỗi trong `Result` của backend. TanStack Query có client dùng chung và đang điều phối request đăng ký qua `useMutation`. |
+| Axios, TanStack Query 5                | Axios gửi request và chuẩn hóa lỗi HTTP hoặc lỗi trong `Result` của backend. TanStack Query quản lý cache dữ liệu API và điều phối đăng ký qua `useMutation`. |
 | React Hook Form, Zod                   | Quản lý dữ liệu và kiểm tra đầu vào cho Login và Register.                                                                                                            |
-| Zustand 5                              | Giữ dữ liệu demo và phiên đăng nhập dùng chung giữa các màn hình.                                                                                                     |
+| Zustand 5 | Quản lý và khôi phục phiên đăng nhập. |
 | ESLint, Prettier                       | Kiểm tra code và định dạng.                                                                                                                                           |
 
 Phiên bản khai báo và danh sách script nằm trong [package.json](package.json).
@@ -61,7 +74,7 @@ Phiên bản khai báo và danh sách script nằm trong [package.json](package.
 1. Mở [main.jsx](src/main.jsx) để xem router, Query Client, thông báo Sonner và phần theo dõi phiên được khởi tạo ở đâu.
 2. Mở [routes.jsx](src/routes.jsx) để tìm component ứng với URL. `ConsoleEntry` kiểm tra phiên trước khi hiển thị [ConsoleLayout.jsx](src/layout/ConsoleLayout.jsx).
 3. Theo luồng đăng nhập từ [LoginPage.jsx](src/features/auth/LoginPage.jsx) qua [loginSchema.js](src/features/auth/loginSchema.js) sang [session.js](src/features/auth/session.js). [api.js](src/lib/api.js) gửi `POST /api/v1/Auth/Login` qua Vite proxy tới [AuthController.cs](../../src/INuStore.API/Controllers/AuthController.cs). Đăng ký đi qua [RegisterPage.jsx](src/features/auth/RegisterPage.jsx) và `POST /api/v1/Auth/Register`. Đăng ký thành công sẽ chuyển về Login với username điền sẵn.
-4. Mở [UsersPage.jsx](src/features/users/UsersPage.jsx) để xem cách màn hình đọc dữ liệu từ Zustand và đồng bộ phân trang vào URL. Component tái sử dụng nằm trong [src/components](src/components), component shadcn/ui nằm trong [src/components/ui](src/components/ui), theme nằm trong [index.css](src/index.css). Alias `@/` trỏ vào `src/`.
+4. Mở [UsersPage.jsx](src/features/users/UsersPage.jsx) để xem cách màn hình tải dữ liệu qua TanStack Query và đồng bộ phân trang vào URL. Component tái sử dụng nằm trong [src/components](src/components), component shadcn/ui nằm trong [src/components/ui](src/components/ui), theme nằm trong [index.css](src/index.css). Alias `@/` trỏ vào `src/`.
 
 ## Phiên đăng nhập và request có xác thực
 
@@ -81,3 +94,7 @@ Chạy trong `frontend/INuStore.Web`.
 | `npm run preview`      | Mở bản build để xem local sau khi chạy build. |
 
 Để kiểm tra thủ công, thử đăng ký, đăng nhập, tải lại trang và đăng xuất. Mở tab Network trong DevTools khi thử luồng Auth để đối chiếu request với ứng dụng. Có thể xem hợp đồng API ở [Swagger UI](http://localhost:6000/swagger/index.html) khi backend chạy profile `http`. Khi sửa code frontend, xem thêm [quy ước của project](AGENTS.md).
+
+Trang Permissions dùng các endpoint `GetAllPermissions`, `GetPermissionById`, `CreatePermission`, `UpdatePermission` và `DeletePermission` dưới `/api/v1/Permission`. Bộ lọc theo tên hoặc ID chạy trên danh sách đã tải. Xóa permission đang gán cho role sẽ hiển thị lỗi từ backend. Sau thay đổi, cache Permission cùng dữ liệu liên quan trên Role và User được làm mới.
+
+Trang Parameters gọi `GET /api/v1/ApplicationParameter/GetByKey?key=…`, `POST /api/v1/ApplicationParameter/Create` và `PUT /api/v1/ApplicationParameter/Update`. Các thao tác yêu cầu Admin. Key được trim và giới hạn 256 ký tự, value cho phép rỗng và giữ nguyên khoảng trắng cùng xuống dòng. Khi sửa, key được khóa. Sau khi lưu, trang tải lại giá trị từ server; nếu đọc lại thất bại, dùng nút Try again để thử lại truy vấn.

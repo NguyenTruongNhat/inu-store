@@ -21,6 +21,9 @@ const ParameterPage = lazy(
   () => import("./features/parameters/ParameterPage.jsx"),
 );
 const FilesPage = lazy(() => import("./features/files/FilesPage.jsx"));
+const UserDataPage = lazy(
+  () => import("./features/user-data/UserDataPage.jsx"),
+);
 
 function ConsoleEntry() {
   const session = useAuthStore((state) => state.session);
@@ -113,6 +116,14 @@ export default function AppRoutes() {
             }
           />
           <Route path="/files" element={<FilesPage />} />
+          <Route
+            path="/user-data"
+            element={
+              <RequireAdmin>
+                <UserDataPage />
+              </RequireAdmin>
+            }
+          />
         </Route>
         <Route
           path="*"

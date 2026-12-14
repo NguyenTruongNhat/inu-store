@@ -1,4 +1,5 @@
 import {
+  FileSpreadsheet,
   FolderOpen,
   KeyRound,
   LayoutDashboard,
@@ -34,7 +35,15 @@ const groups = [
   },
   {
     title: "Tools",
-    items: [{ path: "/files", title: "Files", icon: FolderOpen }],
+    items: [
+      { path: "/files", title: "Files", icon: FolderOpen },
+      {
+        path: "/user-data",
+        title: "Import & Export",
+        icon: FileSpreadsheet,
+        adminOnly: true,
+      },
+    ],
   },
 ];
 

@@ -1,4 +1,4 @@
-﻿using INuStore.Domain.Entities;
+using INuStore.Domain.Entities;
 using INuStore.Domain.Enums;
 using INuStore.UseCase.Abstractions.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +10,13 @@ public sealed class NotificationRepository(ApplicationDbContext context)
 {
     public void Add(Notification notification)
         => context.Notifications.Add(notification);
+
+    public IQueryable<Notification> FindAll()
+        => context.Notifications.AsNoTracking();
+
+    public Task<Notification?> FindByIdAsync(Guid notificationId, CancellationToken cancellationToken = default)
+        => context.Notifications.AsTracking()
+            .SingleOrDefaultAsync(notification => notification.Id == notificationId, cancellationToken);
 
     public Task<List<Notification>> GetDueAsync(
         NotificationChannel channel,

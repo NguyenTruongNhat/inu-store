@@ -99,4 +99,6 @@ Chạy trong `frontend/INuStore.Web`.
 
 Trang Permissions dùng các endpoint `GetAllPermissions`, `GetPermissionById`, `CreatePermission`, `UpdatePermission` và `DeletePermission` dưới `/api/v1/Permission`. Bộ lọc theo tên hoặc ID chạy trên danh sách đã tải. Xóa permission đang gán cho role sẽ hiển thị lỗi từ backend. Sau thay đổi, cache Permission cùng dữ liệu liên quan trên Role và User được làm mới.
 
+Trang Notifications dành cho Admin. Bảng gọi `GET GetNotifications`, nút **View details** mở trang `/notifications/:notificationId` và gọi `GET GetNotificationById` và nút **Save** gọi `PUT UpdateNotificationBody` dưới `/api/v1/Notification`. Body được hiển thị dưới dạng mã nguồn HTML và chỉ chỉnh được khi bản ghi ở trạng thái `Pending`.
+
 Trang Parameters gọi `GET /api/v1/ApplicationParameter/GetByKey?key=…`, `POST /api/v1/ApplicationParameter/Create` và `PUT /api/v1/ApplicationParameter/Update`. Các thao tác yêu cầu Admin. Key được trim và giới hạn 256 ký tự, value cho phép rỗng và giữ nguyên khoảng trắng cùng xuống dòng. Khi sửa, key được khóa. Sau khi lưu, trang tải lại giá trị từ server; nếu đọc lại thất bại, dùng nút Try again để thử lại truy vấn.

@@ -22,6 +22,12 @@ const PermissionPage = lazy(
 const ParameterPage = lazy(
   () => import("./features/parameters/ParameterPage.jsx"),
 );
+const NotificationsPage = lazy(
+  () => import("./features/notifications/NotificationsPage.jsx"),
+);
+const NotificationDetailPage = lazy(
+  () => import("./features/notifications/NotificationDetailPage.jsx"),
+);
 const FilesPage = lazy(() => import("./features/files/FilesPage.jsx"));
 const UserDataPage = lazy(
   () => import("./features/user-data/UserDataPage.jsx"),
@@ -118,6 +124,22 @@ export default function AppRoutes() {
             element={
               <RequireAdmin>
                 <ParameterPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <RequireAdmin>
+                <NotificationsPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/notifications/:notificationId"
+            element={
+              <RequireAdmin>
+                <NotificationDetailPage />
               </RequireAdmin>
             }
           />

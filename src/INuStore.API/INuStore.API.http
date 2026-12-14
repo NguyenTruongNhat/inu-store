@@ -55,3 +55,22 @@ Authorization: Bearer {{accessToken}}
 ### Invalid page size (HTTP 400)
 GET {{baseUrl}}/api/v1/User/GetAllUsers?pageSize=101
 Authorization: Bearer {{accessToken}}
+
+### List notifications (Admin)
+GET {{baseUrl}}/api/v1/Notification/GetNotifications?pageIndex=1&pageSize=10
+Authorization: Bearer {{accessToken}}
+
+### Read notification details (Admin)
+# Set notificationId to an ID returned by the list endpoint.
+GET {{baseUrl}}/api/v1/Notification/GetNotificationById?notificationId={{notificationId}}
+Authorization: Bearer {{accessToken}}
+
+### Edit a pending notification body (Admin)
+PUT {{baseUrl}}/api/v1/Notification/UpdateNotificationBody
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "notificationId": "{{notificationId}}",
+  "body": "<p>Welcome to INuStore!</p>"
+}

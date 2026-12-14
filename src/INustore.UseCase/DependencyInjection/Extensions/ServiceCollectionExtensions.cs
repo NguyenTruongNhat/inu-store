@@ -31,6 +31,7 @@ public static class ServiceCollectionExtensions
                .AddScoped<IApplicationParameterService, ApplicationParameterService>()
                .AddTransient<IAuthService, AuthService>()
                .AddScoped<FirstLoginNotificationService>()
+               .AddScoped<INotificationService, NotificationService>()
                .AddScoped<IEmailTemplateRenderer, EmailTemplateRenderer>()
                .AddScoped<IFileService, FileService>()
                .AddScoped<IMultipartUploadService, MultipartUploadService>()

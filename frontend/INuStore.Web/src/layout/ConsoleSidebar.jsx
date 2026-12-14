@@ -1,4 +1,5 @@
 import {
+  Bell,
   FileSpreadsheet,
   FolderOpen,
   KeyRound,
@@ -31,6 +32,12 @@ const groups = [
       { path: "/roles", title: "Roles", icon: Shield, adminOnly: true },
       { path: "/permissions", title: "Permissions", icon: KeyRound },
       { path: "/parameters", title: "Parameters", icon: SlidersHorizontal },
+      {
+        path: "/notifications",
+        title: "Notifications",
+        icon: Bell,
+        adminOnly: true,
+      },
     ],
   },
   {

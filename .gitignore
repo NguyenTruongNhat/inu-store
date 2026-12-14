@@ -6,6 +6,9 @@
 .vs/DonetDistributedSystemBase/v17/*.json
 .vs/**/*.suo
 # User-specific files
+.env
+.env.*
+!.env.example
 *.rsuser
 *.suo
 *.user

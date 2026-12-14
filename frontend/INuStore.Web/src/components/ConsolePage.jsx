@@ -1,4 +1,6 @@
+import { Plus } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
 export function PageHeading({ title, description, action, children }) {
@@ -17,6 +19,15 @@ export function PageHeading({ title, description, action, children }) {
       </div>
       {action}
     </header>
+  );
+}
+
+export function CreateButton({ children, ...props }) {
+  return (
+    <Button size="sm" className="text-[0.875rem]!" {...props}>
+      <Plus data-icon="inline-start" aria-hidden="true" />
+      {children}
+    </Button>
   );
 }
 

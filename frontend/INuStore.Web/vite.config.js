@@ -24,6 +24,8 @@ export default defineConfig(({ mode }) => {
         "^/api/": {
           target: API_PROXY_TARGET,
           changeOrigin: true,
+          // The local ASP.NET Core development certificate can be self-signed.
+          secure: API_PROXY_TARGET !== "https://localhost:7005",
         },
       },
     },

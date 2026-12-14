@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import FormField from "@/components/FormField.jsx";
@@ -79,6 +80,7 @@ export default function DirectUploadPanel({ fillDownloadId, onBusyChange }) {
             fileInput.current.focus();
           }}
         >
+          <X data-icon="inline-start" aria-hidden="true" />
           Clear file
         </Button>
       </div>

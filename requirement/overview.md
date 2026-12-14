@@ -141,8 +141,8 @@ Mục tiêu: Ôn tập File I/O, Stream và object storage.
 
 Mục tiêu: Tạo chức năng import/export và reporting.
 
+- [ ] **7.0** Export danh sách User ra CSV.
 - [ ] **7.1** Export danh sách User ra Excel.
-- [ ] **7.2** Export danh sách Role và Permission ra Excel.
 - [ ] **7.3** Import nhiều User từ Excel.
 - [ ] **7.4** Validate dữ liệu theo từng dòng khi import.
 - [ ] **7.5** Xuất danh sách lỗi import.
@@ -150,10 +150,9 @@ Mục tiêu: Tạo chức năng import/export và reporting.
 - [ ] **7.7** Xử lý duplicate data khi import.
 - [ ] **7.8** Export dữ liệu theo bộ lọc và phân trang phù hợp.
 - [ ] **7.9** Tạo PDF User Profile.
-- [ ] **7.10** Tạo PDF Audit Report.
 - [ ] **7.11** Tạo PDF từ HTML Template.
 - [ ] **7.12** Thêm logo, header, footer vào PDF.
-- [ ] **7.13** Tạo báo cáo theo khoảng thời gian.
+- [ ] **7.13** Tạo báo cáo User đã tạo theo khoảng thời gian .
 - [ ] **7.14** Download báo cáo đã tạo.
 - [ ] **7.15** Xử lý export dữ liệu lớn bằng background job.
 

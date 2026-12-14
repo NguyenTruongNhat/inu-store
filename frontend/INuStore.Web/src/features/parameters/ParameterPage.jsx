@@ -1,10 +1,11 @@
+import { RotateCw, Search } from "lucide-react";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
-import { PageHeading } from "@/components/ConsolePage.jsx";
+import { CreateButton, PageHeading } from "@/components/ConsolePage.jsx";
 import FormField from "@/components/FormField.jsx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,9 +77,9 @@ function ParameterWorkspace({ accountId }) {
         title="Application Parameters"
         description="Find and edit configuration values by key."
         action={
-          <Button onClick={() => setPanel({ mode: "create" })}>
+          <CreateButton onClick={() => setPanel({ mode: "create" })}>
             Create parameter
-          </Button>
+          </CreateButton>
         }
       />
       <Card>
@@ -96,6 +97,7 @@ function ParameterWorkspace({ accountId }) {
               <Input {...register("key")} />
             </FormField>
             <Button type="submit" disabled={lookup.isFetching}>
+              <Search data-icon="inline-start" aria-hidden="true" />
               {lookup.isFetching ? "Searching…" : "Search"}
             </Button>
           </form>
@@ -111,6 +113,7 @@ function ParameterWorkspace({ accountId }) {
                 {parameterError(lookup.error)} Key · {lookupKey}
               </p>
               <Button variant="outline" onClick={() => lookup.refetch()}>
+                <RotateCw data-icon="inline-start" aria-hidden="true" />
                 Try again
               </Button>
             </div>

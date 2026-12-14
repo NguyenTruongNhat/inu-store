@@ -38,6 +38,12 @@ const groups = [
         icon: Bell,
         adminOnly: true,
       },
+      {
+        path: "/media-management",
+        title: "Media Management",
+        icon: FolderOpen,
+        adminOnly: true,
+      },
     ],
   },
   {

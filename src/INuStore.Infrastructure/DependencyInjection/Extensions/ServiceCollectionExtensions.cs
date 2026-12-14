@@ -1,6 +1,7 @@
 using Amazon;
 using Amazon.S3;
 using Amazon.SimpleEmailV2;
+using INuStore.Domain.Entities.Files;
 using INuStore.Infrastructure.Authentication;
 using INuStore.Infrastructure.Caching;
 using INuStore.Infrastructure.DependencyInjection.Options;
@@ -121,7 +122,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IPasswordHasher, BCryptPasswordHasher>()
                 .AddTransient<IJwtTokenService, JwtTokenService>()
                 .AddTransient<ICacheService, CacheService>()
-                .AddTransient<IFileStorage>(serviceProvider =>
+                .AddKeyedTransient<IFileStorage>(FileStorageProvider.Local, (serviceProvider, _) =>
                 {
                     var environment = serviceProvider.GetRequiredService<IHostEnvironment>();
                     var relativePath = configuration["FileStorage:Local:RootPath"] ?? "App_Data/uploads";
@@ -144,7 +145,16 @@ public static class ServiceCollectionExtensions
         });
 
         services.AddTransient<S3FileStorage>();
-        services.AddTransient<IFileStorage>(provider => provider.GetRequiredService<S3FileStorage>());
+        services.AddKeyedTransient<IFileStorage>(FileStorageProvider.S3,
+            (provider, _) => provider.GetRequiredService<S3FileStorage>());
+        services.AddTransient<IFileStorage>(
+            provider => provider.GetRequiredKeyedService<IFileStorage>(FileStorageProvider.Local));
+        services.AddTransient<IFileStorage>(
+            provider => provider.GetRequiredKeyedService<IFileStorage>(FileStorageProvider.S3));
+        services.AddTransient<Func<FileStorageProvider, IFileStorage?>>(
+            provider => storageProvider => provider.GetKeyedService<IFileStorage>(storageProvider));
+        services.AddTransient<Func<IPresignedFileStorage>>(
+            provider => provider.GetRequiredService<IPresignedFileStorage>);
         services.AddTransient<IPresignedFileStorage>(provider => provider.GetRequiredService<S3FileStorage>());
     }
 

@@ -101,4 +101,10 @@ Trang Permissions dùng các endpoint `GetAllPermissions`, `GetPermissionById`, 
 
 Trang Notifications dành cho Admin. Bảng gọi `GET GetNotifications`, nút **View details** mở trang `/notifications/:notificationId` và gọi `GET GetNotificationById` và nút **Save** gọi `PUT UpdateNotificationBody` dưới `/api/v1/Notification`. Body được hiển thị dưới dạng mã nguồn HTML và chỉ chỉnh được khi bản ghi ở trạng thái `Pending`.
 
+## Media Management
+
+Admin mở **Administration → Media Management** để xem các bản ghi `StoredFile`. Bảng gọi `GET /api/v1/MediaManagement?pageIndex=1&pageSize=10` và hiển thị file mới nhất trước. Nút **Detail** mở `/media-management/:fileId` và gọi `GET /api/v1/MediaManagement/{id}` để lấy metadata, bao gồm khóa lưu trữ. **Back to media** quay về đúng trang trước đó.
+
+Nút **View** gọi `GET /api/v1/MediaManagement/{id}/preview` và hiển thị file dưới metadata. Hỗ trợ ảnh JPEG, PNG, GIF, WebP, video MP4 và WebM, PDF và CSV. Ảnh, video và PDF trên S3 dùng URL xem có thời hạn. CSV hiển thị tối đa 100 dòng dữ liệu và 100 cột. Giới hạn preview là 5 MiB cho CSV và 64 MiB cho các file Local còn lại.
+
 Trang Parameters gọi `GET /api/v1/ApplicationParameter/GetByKey?key=…`, `POST /api/v1/ApplicationParameter/Create` và `PUT /api/v1/ApplicationParameter/Update`. Các thao tác yêu cầu Admin. Key được trim và giới hạn 256 ký tự, value cho phép rỗng và giữ nguyên khoảng trắng cùng xuống dòng. Khi sửa, key được khóa. Sau khi lưu, trang tải lại giá trị từ server; nếu đọc lại thất bại, dùng nút Try again để thử lại truy vấn.

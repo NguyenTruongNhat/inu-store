@@ -29,6 +29,12 @@ const NotificationDetailPage = lazy(
   () => import("./features/notifications/NotificationDetailPage.jsx"),
 );
 const FilesPage = lazy(() => import("./features/files/FilesPage.jsx"));
+const MediaListPage = lazy(
+  () => import("./features/media-management/MediaListPage.jsx"),
+);
+const MediaDetailPage = lazy(
+  () => import("./features/media-management/MediaDetailPage.jsx"),
+);
 const UserDataPage = lazy(
   () => import("./features/user-data/UserDataPage.jsx"),
 );
@@ -144,6 +150,22 @@ export default function AppRoutes() {
             }
           />
           <Route path="/files" element={<FilesPage />} />
+          <Route
+            path="/media-management"
+            element={
+              <RequireAdmin>
+                <MediaListPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/media-management/:fileId"
+            element={
+              <RequireAdmin>
+                <MediaDetailPage />
+              </RequireAdmin>
+            }
+          />
           <Route
             path="/user-data"
             element={

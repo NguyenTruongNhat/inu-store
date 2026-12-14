@@ -1,6 +1,22 @@
 @baseUrl = https://localhost:7005
 @afterId = 42
 @roleId = 1
+@storedFileId = 00000000-0000-4000-8000-000000000001
+
+### List stored files (Admin)
+GET {{baseUrl}}/api/v1/MediaManagement?pageIndex=1&pageSize=10
+Authorization: Bearer {{accessToken}}
+
+### Read stored file metadata (Admin)
+# Replace storedFileId with an ID from the list. A missing file returns HTTP 404.
+GET {{baseUrl}}/api/v1/MediaManagement/{{storedFileId}}
+Authorization: Bearer {{accessToken}}
+
+### Preview stored file (Admin)
+# HTTP 200 returns file content or a temporary S3 link in value.url.
+# Unsupported types return 415. Files above the preview size limit return 413.
+GET {{baseUrl}}/api/v1/MediaManagement/{{storedFileId}}/preview
+Authorization: Bearer {{accessToken}}
 
 ### Read permissions assigned to a role (Admin)
 # HTTP 200 returns value.roleId and value.permissions (id, name, description).

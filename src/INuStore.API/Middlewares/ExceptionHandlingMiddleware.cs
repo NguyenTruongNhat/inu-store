@@ -65,6 +65,7 @@ internal sealed class ExceptionHandlingMiddleware : IMiddleware
             InvalidCredentialsException => StatusCodes.Status401Unauthorized,
             InvalidTokenException => StatusCodes.Status401Unauthorized,
             FilePreviewNotSupportedException => StatusCodes.Status415UnsupportedMediaType,
+            FilePreviewTooLargeException => StatusCodes.Status413PayloadTooLarge,
             ConflictException => StatusCodes.Status409Conflict,
             BadRequestException => StatusCodes.Status400BadRequest,
             NotFoundException => StatusCodes.Status404NotFound,

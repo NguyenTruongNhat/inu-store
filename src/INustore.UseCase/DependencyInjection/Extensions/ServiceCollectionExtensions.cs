@@ -5,6 +5,7 @@ using INuStore.UseCase.EmailTemplates;
 using INuStore.UseCase.UseCases.V1.ApplicationParameterService;
 using INuStore.UseCase.UseCases.V1.AuthService;
 using INuStore.UseCase.UseCases.V1.FileService;
+using INuStore.UseCase.UseCases.V1.MediaManagementService;
 using INuStore.UseCase.UseCases.V1.NotificationService;
 using INuStore.UseCase.UseCases.V1.PermissionService;
 using INuStore.UseCase.UseCases.V1.RoleService;
@@ -32,6 +33,7 @@ public static class ServiceCollectionExtensions
                .AddTransient<IAuthService, AuthService>()
                .AddScoped<FirstLoginNotificationService>()
                .AddScoped<INotificationService, NotificationService>()
+               .AddScoped<IMediaManagementService, MediaManagementService>()
                .AddScoped<IEmailTemplateRenderer, EmailTemplateRenderer>()
                .AddScoped<IFileService, FileService>()
                .AddScoped<IMultipartUploadService, MultipartUploadService>()

@@ -24,12 +24,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  downloadCsv,
-  downloadUsers,
-  reportDay,
-  validateSample,
-} from "./mockData.js";
+import { downloadUsers, reportDay, validateSample } from "./mockData.js";
+import { downloadCsv } from "./download.js";
 
 const pageSize = 8;
 

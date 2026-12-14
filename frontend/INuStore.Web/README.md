@@ -9,10 +9,10 @@ Cài Node.js và npm. Có thể bắt đầu với Node.js 24.x, tương thích 
 **Terminal backend.** Chuẩn bị .NET SDK 10 và cấu hình kết nối SQL Server, Redis cùng các giá trị JWT. Tên biến môi trường nằm trong [hướng dẫn repository](../../AGENTS.md#9-security-and-config). Xác nhận database đích trước khi chạy vì API ở môi trường Development tự áp dụng migration khi khởi động. Từ thư mục gốc repository, chạy:
 
 ```powershell
-dotnet run --project src/INuStore.API/INuStore.API.csproj --launch-profile http
+dotnet run --project src/INuStore.API/INuStore.API.csproj --launch-profile https
 ```
 
-Profile `http` mở API tại `http://localhost:6000`, đúng địa chỉ mặc định của Vite proxy.
+Profile `https` mở API tại `https://localhost:7005` và `http://localhost:6000`. Nếu API báo thiếu chứng chỉ phát triển HTTPS, chạy `dotnet dev-certs https --trust` rồi khởi động lại API.
 
 **Terminal frontend.** Từ thư mục gốc repository, chạy:
 
@@ -24,7 +24,7 @@ npm run dev
 
 Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173](http://localhost:5173). Đăng nhập bằng tài khoản INuStore hoặc tạo tài khoản ở `/register`. Dùng tài khoản có vai trò `Admin` khi cần thử các màn hình dành cho Admin.
 
-[.env](.env) đặt `API_PROXY_TARGET=http://localhost:6000`. Khi trình duyệt gửi request tới `/api/…`, Vite chuyển tiếp request sang địa chỉ này theo [vite.config.js](vite.config.js). Để dùng backend Development ở cổng khác, đổi `API_PROXY_TARGET` rồi khởi động lại Vite. Nếu Vite dùng cổng khác 5173, truy cập đúng URL terminal hiển thị. Với request gọi thẳng sang API, CORS của backend Development hiện cho phép origin `http://localhost:5173`. [Cấu hình API](../../src/INuStore.API/Program.cs)
+[.env](.env) đặt `API_PROXY_TARGET=https://localhost:7005` để Vite gọi thẳng HTTPS. Khi trình duyệt gửi request tới `/api/…`, Vite chuyển tiếp theo [vite.config.js](vite.config.js). Proxy phát triển chấp nhận chứng chỉ tự ký riêng cho đích `https://localhost:7005`. Nếu dùng backend ở địa chỉ khác, đổi `API_PROXY_TARGET` rồi khởi động lại Vite. Với request gọi thẳng sang API, CORS của backend Development hiện cho phép origin `http://localhost:5173`. [Cấu hình API](../../src/INuStore.API/Program.cs)
 
 ## Các màn hình hiện có
 
@@ -39,6 +39,8 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 | `/files`                      | Direct, Presigned, Multipart Upload và tải file theo ID. |
 
 Users, Roles, Permissions và Parameters quản lý dữ liệu API bằng TanStack Query và dùng phiên đăng nhập hiện tại. Users lưu chế độ hiển thị và phân trang trong URL.
+
+Trong **Import & Export → Roles**, frontend lấy danh sách role thật qua `GET /api/v1/Role/GetAllRoles` bằng phiên Admin. Bộ lọc, tải CSV và Excel `.xlsx`, in hoặc lưu PDF từ hộp thoại trình duyệt dùng các dòng đang hiển thị. Import CSV chỉ kiểm tra và xem trước trên trình duyệt. File dùng UTF-8, tối đa 1 MiB và 1.000 bản ghi sau tiêu đề. Cột `Name` bắt buộc, `Description` tùy chọn, và `ID` được bỏ qua khi kiểm tra.
 
 Trang Roles gọi `GetAllRoles`, `GetRoleById`, `CreateRole`, `UpdateRole` và `DeleteRole` dưới `/api/v1/Role`. Sheet chi tiết đọc quyền đã gán qua `GET /api/v1/Role/{roleId}/permissions`. Danh mục quyền lấy từ `GET /api/v1/Permission/GetAllPermissions`; gán qua `PATCH /api/v1/Role/{roleId}/permissions` và gỡ qua `DELETE /api/v1/Role/{roleId}/permissions/{permissionId}`. Các thao tác này yêu cầu Admin. Role hệ thống có tên cố định và được phép sửa description cùng danh sách permission.
 
@@ -93,7 +95,7 @@ Chạy trong `frontend/INuStore.Web`.
 | `npm run build`        | Tạo bản build trong `dist/`.                  |
 | `npm run preview`      | Mở bản build để xem local sau khi chạy build. |
 
-Để kiểm tra thủ công, thử đăng ký, đăng nhập, tải lại trang và đăng xuất. Mở tab Network trong DevTools khi thử luồng Auth để đối chiếu request với ứng dụng. Có thể xem hợp đồng API ở [Swagger UI](http://localhost:6000/swagger/index.html) khi backend chạy profile `http`. Khi sửa code frontend, xem thêm [quy ước của project](AGENTS.md).
+Để kiểm tra thủ công, thử đăng ký, đăng nhập, tải lại trang và đăng xuất. Mở tab Network trong DevTools khi thử luồng Auth để đối chiếu request với ứng dụng. Có thể xem hợp đồng API ở [Swagger UI](https://localhost:7005/swagger/index.html) khi backend chạy profile `https`. Khi sửa code frontend, xem thêm [quy ước của project](AGENTS.md).
 
 Trang Permissions dùng các endpoint `GetAllPermissions`, `GetPermissionById`, `CreatePermission`, `UpdatePermission` và `DeletePermission` dưới `/api/v1/Permission`. Bộ lọc theo tên hoặc ID chạy trên danh sách đã tải. Xóa permission đang gán cho role sẽ hiển thị lỗi từ backend. Sau thay đổi, cache Permission cùng dữ liệu liên quan trên Role và User được làm mới.
 

@@ -1,8 +1,13 @@
+import { ListFilter, RotateCw, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
-import { PageHeading, EmptyState } from "@/components/ConsolePage.jsx";
+import {
+  CreateButton,
+  PageHeading,
+  EmptyState,
+} from "@/components/ConsolePage.jsx";
 import { CatalogTable, CatalogDetails } from "@/components/CatalogUI.jsx";
 import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
 import FormField from "@/components/FormField.jsx";
@@ -110,15 +115,20 @@ function PermissionWorkspace({ accountId }) {
         title="Permissions"
         description="Search and manage application permissions."
         action={
-          <Button onClick={() => show("create", null)}>
+          <CreateButton onClick={() => show("create", null)}>
             Create permission
-          </Button>
+          </CreateButton>
         }
       />
       <Card className="min-w-0">
         <CardContent className="flex flex-col gap-4">
           <FormField
-            label="Filter permissions"
+            label={
+              <>
+                <ListFilter aria-hidden="true" className="size-4" />
+                Filter permissions
+              </>
+            }
             hint="Search by name or exact ID."
           >
             <Input
@@ -134,6 +144,7 @@ function PermissionWorkspace({ accountId }) {
             disabled={!filter}
             onClick={() => setFilter("")}
           >
+            <X data-icon="inline-start" aria-hidden="true" />
             Clear filter
           </Button>
           {list.isPending ? (
@@ -142,6 +153,7 @@ function PermissionWorkspace({ accountId }) {
             <div className="flex flex-col items-start gap-3">
               <p role="alert">{permissionError(list.error)}</p>
               <Button variant="outline" onClick={() => list.refetch()}>
+                <RotateCw data-icon="inline-start" aria-hidden="true" />
                 Try again
               </Button>
             </div>
@@ -178,6 +190,7 @@ function PermissionWorkspace({ accountId }) {
             <div className="flex flex-col items-start gap-3">
               <p role="alert">{permissionError(detail.error)}</p>
               <Button variant="outline" onClick={() => detail.refetch()}>
+                <RotateCw data-icon="inline-start" aria-hidden="true" />
                 Try again
               </Button>
             </div>

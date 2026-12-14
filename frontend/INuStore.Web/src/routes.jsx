@@ -1,3 +1,4 @@
+import { RotateCw } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { AccessDenied } from "@/components/ConsolePage.jsx";
@@ -9,6 +10,7 @@ import OverviewPage from "./features/overview/OverviewPage.jsx";
 const ConsoleLayout = lazy(() => import("./layout/ConsoleLayout.jsx"));
 const LoginPage = lazy(() => import("./features/auth/LoginPage.jsx"));
 const RegisterPage = lazy(() => import("./features/auth/RegisterPage.jsx"));
+const ProfilePage = lazy(() => import("./features/auth/ProfilePage.jsx"));
 const UsersPage = lazy(() => import("./features/users/UsersPage.jsx"));
 const UserDetailPage = lazy(
   () => import("./features/users/UserDetailPage.jsx"),
@@ -49,7 +51,10 @@ function ConsoleEntry() {
     return (
       <main className="flex flex-col items-start gap-3 p-6">
         <p role="alert">Could not refresh your session. Please try again.</p>
-        <Button onClick={checkSession}>Try again</Button>
+        <Button onClick={checkSession}>
+          <RotateCw data-icon="inline-start" aria-hidden="true" />
+          Try again
+        </Button>
       </main>
     );
   }
@@ -75,6 +80,7 @@ export default function AppRoutes() {
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<ConsoleEntry />}>
           <Route index element={<OverviewPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route
             path="/users"
             element={

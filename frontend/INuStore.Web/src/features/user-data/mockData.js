@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { downloadCsv } from "./download.js";
 
 export const timeZone = "Asia/Bangkok";
 const dateFormat = new Intl.DateTimeFormat("en-CA", {
@@ -93,28 +94,6 @@ export function validateSample(users) {
     }
     return { row: index + 2, userName, email, errors: [...errors] };
   });
-}
-
-function encodeCell(value) {
-  const text = String(value);
-  const safeText = /^[\s]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
-  return '"' + safeText.replaceAll('"', '""') + '"';
-}
-
-export function downloadCsv(fileName, columns, rows) {
-  const csv = [columns, ...rows]
-    .map((row) => row.map(encodeCell).join(","))
-    .join("\r\n");
-  const url = URL.createObjectURL(
-    new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function downloadUsers(fileName, users) {

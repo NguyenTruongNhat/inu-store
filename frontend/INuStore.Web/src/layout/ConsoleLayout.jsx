@@ -1,6 +1,6 @@
-import { LogOut } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 import { Suspense, useState } from "react";
-import { Outlet, useNavigate } from "react-router";
+import { NavLink, Outlet, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,13 +41,21 @@ export default function ConsoleLayout() {
             <SidebarTrigger />
           </div>
           <div className="flex min-w-0 items-center gap-2">
-            <strong
-              className="hidden truncate text-sm sm:block"
-              title={account.name}
-            >
-              {account.name}
-            </strong>
-            {account.role && <Badge variant="outline">{account.role}</Badge>}
+            <Button asChild variant="ghost" className="min-w-0 shrink">
+              <NavLink
+                to="/profile"
+                aria-label={`My Profile for ${account.name}`}
+                title="My Profile"
+              >
+                <UserRound data-icon="inline-start" aria-hidden="true" />
+                <span className="truncate">{account.name}</span>
+                {account.role && (
+                  <Badge variant="outline" className="hidden sm:inline-flex">
+                    {account.role}
+                  </Badge>
+                )}
+              </NavLink>
+            </Button>
             <Button
               variant="ghost"
               size="sm"

@@ -1,8 +1,9 @@
+import { RotateCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
-import { PageHeading } from "@/components/ConsolePage.jsx";
+import { CreateButton, PageHeading } from "@/components/ConsolePage.jsx";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -124,9 +125,17 @@ export default function UsersPage() {
       <PageHeading
         title="Users"
         description="Browse accounts and manage each user’s roles."
-      >
-        <Button onClick={() => setCreating(true)}>Create user</Button>
-      </PageHeading>
+        action={
+          <CreateButton
+            onClick={(event) => {
+              returnFocus.current = event.currentTarget;
+              setCreating(true);
+            }}
+          >
+            Create user
+          </CreateButton>
+        }
+      />
       <Card className="min-w-0">
         <Tabs value={tab} onValueChange={(value) => change("tab", value)}>
           <TabsList className="mx-4" aria-label="How to browse users">
@@ -142,6 +151,7 @@ export default function UsersPage() {
           <div className="px-4">
             <p role="alert">{errorMessage(query.error)}</p>
             <Button variant="outline" onClick={() => query.refetch()}>
+              <RotateCw data-icon="inline-start" aria-hidden="true" />
               Try again
             </Button>
           </div>

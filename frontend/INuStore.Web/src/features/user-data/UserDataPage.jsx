@@ -5,16 +5,17 @@ import { PageHeading } from "@/components/ConsolePage.jsx";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
 import { ExportPanel, ImportPanel } from "./TransferPanels.jsx";
 import ReportsPanel from "./ReportsPanel.jsx";
-import BackendExercisesPanel from "./BackendExercisesPanel.jsx";
+import RoleTransferPanel from "./RoleTransferPanel.jsx";
 import { seedUsers } from "./mockData.js";
 
 export default function UserDataPage() {
   const accountId = useAuthStore((state) => state.session?.account.id);
-  return <UserDataWorkspace key={accountId} />;
+  return <UserDataWorkspace key={accountId} accountId={accountId} />;
 }
 
-function UserDataWorkspace() {
+function UserDataWorkspace({ accountId }) {
   const [users, setUsers] = useState(seedUsers);
+  const [tab, setTab] = useState("browser");
 
   function importUsers(rows) {
     const createdAtUtc = new Date().toISOString();
@@ -33,17 +34,16 @@ function UserDataWorkspace() {
     <>
       <PageHeading
         title="Import & Export"
-        description="Try browser-based User tools and preview requests for Role APIs."
-        action={<Badge variant="outline">Demo data</Badge>}
+        description="Import and export files for users and roles."
       />
-      <Tabs defaultValue="browser">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList
           variant="line"
           aria-label="File tools"
           className="h-auto max-w-full flex-wrap justify-start"
         >
           <TabsTrigger value="browser">Frontend only · Users</TabsTrigger>
-          <TabsTrigger value="backend">Backend required · Roles</TabsTrigger>
+          <TabsTrigger value="roles">Roles</TabsTrigger>
         </TabsList>
         <TabsContent
           value="browser"
@@ -90,11 +90,11 @@ function UserDataWorkspace() {
           </Tabs>
         </TabsContent>
         <TabsContent
-          value="backend"
+          value="roles"
           forceMount
           className="data-[state=inactive]:hidden"
         >
-          <BackendExercisesPanel />
+          <RoleTransferPanel accountId={accountId} active={tab === "roles"} />
         </TabsContent>
       </Tabs>
     </>

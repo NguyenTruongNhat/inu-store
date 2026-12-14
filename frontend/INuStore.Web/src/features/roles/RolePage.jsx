@@ -1,8 +1,13 @@
+import { RotateCw } from "lucide-react";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
-import { PageHeading, EmptyState } from "@/components/ConsolePage.jsx";
+import {
+  CreateButton,
+  PageHeading,
+  EmptyState,
+} from "@/components/ConsolePage.jsx";
 import { CatalogTable, CatalogDetails } from "@/components/CatalogUI.jsx";
 import { EditorSheet, ConfirmAction } from "@/components/ConsoleOverlays.jsx";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -32,6 +37,7 @@ function QueryState({ query, children }) {
       <div className="flex flex-col items-start gap-3">
         <p role="alert">{roleError(query.error)}</p>
         <Button variant="outline" onClick={() => query.refetch()}>
+          <RotateCw data-icon="inline-start" aria-hidden="true" />
           Try again
         </Button>
       </div>
@@ -181,7 +187,9 @@ function RoleWorkspace({ accountId }) {
         title="Roles"
         description="Manage roles and assign or remove permissions."
         action={
-          <Button onClick={() => show("create", null)}>Create role</Button>
+          <CreateButton onClick={() => show("create", null)}>
+            Create role
+          </CreateButton>
         }
       />
       <Card className="min-w-0">

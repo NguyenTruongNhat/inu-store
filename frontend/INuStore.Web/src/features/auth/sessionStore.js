@@ -62,6 +62,7 @@ export function readSession(tokens) {
     const claims = JSON.parse(new TextDecoder().decode(bytes));
     const name = claims[claimPrefix + "name"];
     const id = claims[claimPrefix + "nameidentifier"];
+    const email = claims[claimPrefix + "emailaddress"];
     if (
       !name ||
       typeof name !== "string" ||
@@ -81,7 +82,13 @@ export function readSession(tokens) {
       refreshToken,
       refreshTokenExpiryTime,
       accessExpiresAt: claims.exp * 1000,
-      account: { id, name, role },
+      account: {
+        id,
+        name,
+        email: typeof email === "string" ? email : null,
+        role,
+        roles,
+      },
     };
   } catch {
     return null;

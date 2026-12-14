@@ -1,3 +1,4 @@
+import { RotateCw } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,6 +29,7 @@ function QueryContent({ query, children }) {
       <div className="flex flex-col items-start gap-2">
         <p role="alert">{errorMessage(query.error)}</p>
         <Button variant="outline" onClick={() => query.refetch()}>
+          <RotateCw data-icon="inline-start" aria-hidden="true" />
           Try again
         </Button>
       </div>

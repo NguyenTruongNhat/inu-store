@@ -18,6 +18,12 @@ Authorization: Bearer {{accessToken}}
 GET {{baseUrl}}/api/v1/MediaManagement/{{storedFileId}}/preview
 Authorization: Bearer {{accessToken}}
 
+### Read role details and audit (Admin)
+# value.role includes createdAtUtc, createdByUserId, updatedAtUtc, and updatedByUserId.
+# Each field can be null. Populated timestamps use ISO 8601 UTC with a Z suffix.
+GET {{baseUrl}}/api/v1/Role/GetRoleById?roleId={{roleId}}
+Authorization: Bearer {{accessToken}}
+
 ### Read permissions assigned to a role (Admin)
 # HTTP 200 returns value.roleId and value.permissions (id, name, description).
 # An existing role without assignments returns permissions: []. A missing role returns HTTP 404.

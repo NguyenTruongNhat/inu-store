@@ -30,7 +30,7 @@ public sealed class RoleService(IUnitOfWork unitOfWork, IMapper mapper) : IRoleS
     public async Task<Result<Response.GetRoleByIdResponse>> GetRoleById(Query.GetRoleById request, CancellationToken cancellationToken = default)
     {
         var role = await FindRoleAsync(request.RoleId, cancellationToken);
-        return Result.Success(new Response.GetRoleByIdResponse(mapper.Map<Response.RoleResponse>(role)));
+        return Result.Success(new Response.GetRoleByIdResponse(mapper.Map<Response.RoleDetailResponse>(role)));
     }
 
     public async Task<Result> CreateRole(Command.CreateRole request, CancellationToken cancellationToken = default)

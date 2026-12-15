@@ -4,7 +4,16 @@ public static class Response
 {
     public sealed record RoleResponse(int RoleId, string Name, string Description);
 
-    public sealed record GetRoleByIdResponse(RoleResponse Role);
+    public sealed record RoleDetailResponse(
+        int RoleId,
+        string Name,
+        string Description,
+        DateTime? CreatedAtUtc,
+        int? CreatedByUserId,
+        DateTime? UpdatedAtUtc,
+        int? UpdatedByUserId);
+
+    public sealed record GetRoleByIdResponse(RoleDetailResponse Role);
 
     public sealed record GetAllRolesResponse(List<RoleResponse> Roles);
 

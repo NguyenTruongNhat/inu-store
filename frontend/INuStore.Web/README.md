@@ -44,6 +44,8 @@ Trong **Import & Export → Roles**, frontend lấy danh sách role thật qua `
 
 Trang Roles gọi `GetAllRoles`, `GetRoleById`, `CreateRole`, `UpdateRole` và `DeleteRole` dưới `/api/v1/Role`. Sheet chi tiết đọc quyền đã gán qua `GET /api/v1/Role/{roleId}/permissions`. Danh mục quyền lấy từ `GET /api/v1/Permission/GetAllPermissions`; gán qua `PATCH /api/v1/Role/{roleId}/permissions` và gỡ qua `DELETE /api/v1/Role/{roleId}/permissions/{permissionId}`. Các thao tác này yêu cầu Admin. Role hệ thống có tên cố định và được phép sửa description cùng danh sách permission.
 
+Mục **Audit** trong sheet chi tiết lấy thời gian tạo, thời gian cập nhật (UTC) và ID người thao tác từ `value.role` của `GetRoleById`. Mỗi trường thiếu dữ liệu hiển thị `—`.
+
 Direct Upload gửi một trường `file` bằng FormData tới `POST /api/v1/Files/buffered`. Backend chọn nơi lưu theo application parameter `FileStorageProvider` có giá trị `Local` hoặc `S3`, với cấu hình storage tương ứng. Sau thành công, dùng Copy ID hoặc Use this ID để tải qua `GET /api/v1/Files/{id}`. Download nhận nội dung thật và tên file từ `Content-Disposition`. Thao tác dùng phiên đăng nhập của console.
 
 Presigned URL gọi `POST /api/v1/Files/presigned-upload`, PUT file lên S3 bằng URL và headers backend trả về, rồi gọi `POST /api/v1/Files/{id}/complete-upload`. Khi xác nhận thất bại, dùng Retry confirmation với cùng ID. Nếu PUT thất bại, UI thử xác nhận vì S3 có thể đã nhận file. Khi xác nhận trả 404, có thể retry upload bằng ticket còn hạn hoặc dùng Start new upload. Ticket và file được giữ trong bộ nhớ khi chuyển tab, được xóa khi rời trang hoặc đổi tài khoản.

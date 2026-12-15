@@ -72,8 +72,10 @@ const rowSchema = z.object({
 const fieldLabels = { userName: "Username", email: "Email" };
 
 export function validateSample(users) {
-  const names = new Set(users.map(({ userName }) => userName.toLowerCase()));
-  const emails = new Set(users.map(({ email }) => email.toLowerCase()));
+  const names = new Set(
+    users.map(({ userName }) => userName.trim().toLowerCase()),
+  );
+  const emails = new Set(users.map(({ email }) => email.trim().toLowerCase()));
 
   return sampleRows.map(([rawName, rawEmail], index) => {
     const userName = rawName.trim();

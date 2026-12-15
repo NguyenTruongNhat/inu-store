@@ -40,6 +40,8 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 
 Users, Roles, Permissions và Parameters quản lý dữ liệu API bằng TanStack Query và dùng phiên đăng nhập hiện tại. Users lưu chế độ hiển thị và phân trang trong URL.
 
+Trong **Import & Export → Users**, Export và Import dùng chung danh sách user tải qua các trang của `GET /api/v1/User/GetAllUsers` bằng phiên Admin. Export tạo CSV gồm ID, username và email. Import preview đối chiếu username và email của các dòng mẫu với danh sách user thật, bỏ qua chữ hoa/thường và khoảng trắng đầu cuối. Import mẫu chỉ thêm dữ liệu vào phiên trình duyệt. Reports dùng dữ liệu demo và các dòng đã import cục bộ.
+
 Trong **Import & Export → Roles**, frontend lấy danh sách role thật qua `GET /api/v1/Role/GetAllRoles` bằng phiên Admin. Bộ lọc, tải CSV và Excel `.xlsx`, in hoặc lưu PDF từ hộp thoại trình duyệt dùng các dòng đang hiển thị. Import CSV chỉ kiểm tra và xem trước trên trình duyệt. File dùng UTF-8, tối đa 1 MiB và 1.000 bản ghi sau tiêu đề. Cột `Name` bắt buộc, `Description` tùy chọn, và `ID` được bỏ qua khi kiểm tra.
 
 Trang Roles gọi `GetAllRoles`, `GetRoleById`, `CreateRole`, `UpdateRole` và `DeleteRole` dưới `/api/v1/Role`. Sheet chi tiết đọc quyền đã gán qua `GET /api/v1/Role/{roleId}/permissions`. Danh mục quyền lấy từ `GET /api/v1/Permission/GetAllPermissions`; gán qua `PATCH /api/v1/Role/{roleId}/permissions` và gỡ qua `DELETE /api/v1/Role/{roleId}/permissions/{permissionId}`. Các thao tác này yêu cầu Admin. Role hệ thống có tên cố định và được phép sửa description cùng danh sách permission.

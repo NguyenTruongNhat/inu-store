@@ -24,12 +24,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { downloadUsers, reportDay, validateSample } from "./mockData.js";
+import { reportDay, validateSample } from "./mockData.js";
 import { downloadCsv } from "./download.js";
 
 const pageSize = 8;
 
-export function UserTable({ users }) {
+export function UserTable({ users, showCreatedDate = true }) {
   if (!users.length) return <EmptyState>No users found.</EmptyState>;
 
   return (
@@ -39,7 +39,7 @@ export function UserTable({ users }) {
           <TableHead>ID</TableHead>
           <TableHead>Username</TableHead>
           <TableHead>Email</TableHead>
-          <TableHead>Created (Bangkok)</TableHead>
+          {showCreatedDate && <TableHead>Created (Bangkok)</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -48,7 +48,9 @@ export function UserTable({ users }) {
             <TableCell>{user.userId}</TableCell>
             <TableCell className="font-medium">{user.userName}</TableCell>
             <TableCell>{user.email}</TableCell>
-            <TableCell>{reportDay(user.createdAtUtc)}</TableCell>
+            {showCreatedDate && (
+              <TableCell>{reportDay(user.createdAtUtc)}</TableCell>
+            )}
           </TableRow>
         ))}
       </TableBody>
@@ -58,7 +60,7 @@ export function UserTable({ users }) {
 
 export function ExportPanel({ users }) {
   const [filter, setFilter] = useState("");
-  const [page, setPage] = useState(1);
+  const [requestedPage, setPage] = useState(1);
   const [scope, setScope] = useState("filtered");
   const search = filter.trim().toLowerCase();
   const matches = users.filter(
@@ -67,6 +69,7 @@ export function ExportPanel({ users }) {
       email.toLowerCase().includes(search),
   );
   const lastPage = Math.max(1, Math.ceil(matches.length / pageSize));
+  const page = Math.min(requestedPage, lastPage);
   const offset = (page - 1) * pageSize;
   const pageUsers = matches.slice(offset, offset + pageSize);
   const selection = scope === "page" ? pageUsers : matches;
@@ -111,7 +114,17 @@ export function ExportPanel({ users }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             disabled={!selection.length}
-            onClick={() => downloadUsers("users.csv", selection)}
+            onClick={() =>
+              downloadCsv(
+                "users.csv",
+                ["ID", "Username", "Email"],
+                selection.map(({ userId, userName, email }) => [
+                  userId,
+                  userName,
+                  email,
+                ]),
+              )
+            }
           >
             <Download data-icon="inline-start" aria-hidden="true" />
             Download CSV ({selection.length})
@@ -124,7 +137,7 @@ export function ExportPanel({ users }) {
             XLSX integration pending
           </span>
         </div>
-        <UserTable users={pageUsers} />
+        <UserTable users={pageUsers} showCreatedDate={false} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground" role="status">
             {matches.length ? offset + 1 : 0}–{offset + pageUsers.length} of{" "}
@@ -157,9 +170,13 @@ export function ExportPanel({ users }) {
   );
 }
 
-export function ImportPanel({ users, onImport }) {
-  const [rows, setRows] = useState(null);
-  const [imported, setImported] = useState(false);
+export function ImportPanel({ users, localUsers, onImport }) {
+  const [showPreview, setShowPreview] = useState(false);
+  const [importedRows, setImportedRows] = useState(null);
+  const rows = showPreview
+    ? (importedRows ?? validateSample([...users, ...localUsers]))
+    : null;
+  const imported = importedRows !== null;
   const valid = rows?.filter(({ errors }) => !errors.length) ?? [];
   const invalid = (rows?.length ?? 0) - valid.length;
 
@@ -178,7 +195,8 @@ export function ImportPanel({ users, onImport }) {
       <CardHeader>
         <CardTitle>Import users from Excel</CardTitle>
         <CardDescription>
-          Use sample rows to try validation and import. XLSX upload is pending.
+          Preview sample rows against existing usernames and emails. Import
+          applies only in this browser session.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -203,8 +221,8 @@ export function ImportPanel({ users, onImport }) {
           <Button
             variant={rows ? "outline" : "default"}
             onClick={() => {
-              setRows(validateSample(users));
-              setImported(false);
+              setShowPreview(true);
+              setImportedRows(null);
             }}
           >
             <FileSpreadsheet data-icon="inline-start" aria-hidden="true" />
@@ -259,7 +277,7 @@ export function ImportPanel({ users, onImport }) {
                 disabled={imported || !valid.length}
                 onClick={() => {
                   onImport(valid);
-                  setImported(true);
+                  setImportedRows(rows);
                 }}
               >
                 Import {valid.length} valid{" "}

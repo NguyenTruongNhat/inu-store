@@ -141,7 +141,7 @@ Mục tiêu: Ôn tập File I/O, Stream và object storage.
 
 Mục tiêu: Tạo chức năng import/export và reporting.
 
-- [ ] **7.0** Export danh sách User ra CSV.
+- [x] **7.0** Export danh sách User ra CSV.
 - [ ] **7.1** Export danh sách User ra Excel.
 - [ ] **7.3** Import nhiều User từ Excel.
 - [ ] **7.4** Validate dữ liệu theo từng dòng khi import.

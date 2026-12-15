@@ -5,6 +5,7 @@ using INuStore.Domain.Entities.Files;
 using INuStore.Infrastructure.Authentication;
 using INuStore.Infrastructure.Caching;
 using INuStore.Infrastructure.DependencyInjection.Options;
+using INuStore.Infrastructure.Interceptors;
 using INuStore.Infrastructure.Notifications;
 using INuStore.Infrastructure.Repositories;
 using INuStore.Infrastructure.Security;
@@ -43,6 +44,8 @@ public static class ServiceCollectionExtensions
 
     public static void AddSqlConfiguration(this IServiceCollection services)
     {
+        services.AddSingleton(provider => new AuditSaveChangesInterceptor(provider.GetService<IAuditUserAccessor>()));
+
         services.AddDbContextPool<DbContext, ApplicationDbContext>((provider, builder) =>
         {
             var configuration = provider.GetRequiredService<IConfiguration>();
@@ -69,6 +72,7 @@ public static class ServiceCollectionExtensions
 
             #region ============== SQL-SERVER-STRATEGY- UnitOfWork 2 ==============
             builder
+            .AddInterceptors(provider.GetRequiredService<AuditSaveChangesInterceptor>())
             .EnableDetailedErrors(true)
             .EnableSensitiveDataLogging(true) // need to be disabled in production for security reasons
             //.UseLazyLoadingProxies(false)

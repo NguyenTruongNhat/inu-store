@@ -1,6 +1,7 @@
 using ApiGateway.DependencyInjection.Extensions;
 using INuStore.API.Authorization;
 using INuStore.API.Middlewares;
+using INuStore.Infrastructure.Interceptors;
 using INuStore.UseCase.Abstractions.Security;
 using Microsoft.AspNetCore.Mvc.Versioning;
 
@@ -27,6 +28,7 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
+        services.AddSingleton<IAuditUserAccessor, HttpAuditUserAccessor>();
 
 
         return services;

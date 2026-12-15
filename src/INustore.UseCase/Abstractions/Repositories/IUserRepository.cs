@@ -8,6 +8,8 @@ public interface IUserRepository : IRepositoryBase<User, int>
     Task<int> CountByEmailForUpdateAsync(string email, int? excludedUserId, CancellationToken cancellationToken = default);
 
     Task<User?> GetUserByUserNameAsync(string userName, CancellationToken cancellationToken = default);
+    Task<IReadOnlyDictionary<int, string>> GetUserNamesByIdsAsync(
+        IReadOnlyCollection<int> userIds, CancellationToken cancellationToken = default);
     Task<User?> GetUserWithRolesAsync(int userId, CancellationToken cancellationToken = default);
 
     Task<bool> ExistsAsync(int userId, CancellationToken cancellationToken = default);

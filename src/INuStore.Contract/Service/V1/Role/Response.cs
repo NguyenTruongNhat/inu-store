@@ -11,7 +11,13 @@ public static class Response
         DateTime? CreatedAtUtc,
         int? CreatedByUserId,
         DateTime? UpdatedAtUtc,
-        int? UpdatedByUserId);
+        int? UpdatedByUserId,
+        string? CreatedAtDisplay,
+        string? UpdatedAtDisplay)
+    {
+        public string? CreatedByUserName { get; init; }
+        public string? UpdatedByUserName { get; init; }
+    }
 
     public sealed record GetRoleByIdResponse(RoleDetailResponse Role);
 

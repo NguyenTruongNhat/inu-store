@@ -22,6 +22,10 @@ export const roleSchemas = {
       createdByUserId: z.number().int().nullish(),
       updatedAtUtc: z.iso.datetime().nullish(),
       updatedByUserId: z.number().int().nullish(),
+      createdAtDisplay: z.string().nullish(),
+      updatedAtDisplay: z.string().nullish(),
+      createdByUserName: z.string().nullish(),
+      updatedByUserName: z.string().nullish(),
     }),
   }),
   assigned: z.object({

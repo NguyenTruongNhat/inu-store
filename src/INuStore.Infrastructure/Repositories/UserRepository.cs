@@ -39,6 +39,20 @@ public sealed class UserRepository : RepositoryBase<User, int>, IUserRepository
                 .ThenInclude(userRole => userRole.Role)
             .SingleOrDefaultAsync(user => user.UserName == userName, cancellationToken);
 
+    public async Task<IReadOnlyDictionary<int, string>> GetUserNamesByIdsAsync(
+        IReadOnlyCollection<int> userIds, CancellationToken cancellationToken = default)
+    {
+        if (userIds.Count == 0)
+        {
+            return new Dictionary<int, string>();
+        }
+
+        var distinctIds = userIds.Distinct().ToArray();
+        return await FindAll(user => distinctIds.Contains(user.Id))
+            .Select(user => new { user.Id, user.UserName })
+            .ToDictionaryAsync(user => user.Id, user => user.UserName, cancellationToken);
+    }
+
     public Task<User?> GetUserWithRolesAsync(int userId, CancellationToken cancellationToken = default)
     {
         return _context.Users

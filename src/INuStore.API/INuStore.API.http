@@ -20,7 +20,10 @@ Authorization: Bearer {{accessToken}}
 
 ### Read role details and audit (Admin)
 # value.role includes createdAtUtc, createdByUserId, updatedAtUtc, and updatedByUserId.
-# Each field can be null. Populated timestamps use ISO 8601 UTC with a Z suffix.
+# The UTC fields use ISO 8601 with a Z suffix.
+# createdAtDisplay and updatedAtDisplay use dd/MM/yyyy HH:mm:ss in Asia/Ho_Chi_Minh.
+# createdByUserName and updatedByUserName show current usernames when the accounts exist.
+# Each audit field can be null.
 GET {{baseUrl}}/api/v1/Role/GetRoleById?roleId={{roleId}}
 Authorization: Bearer {{accessToken}}
 

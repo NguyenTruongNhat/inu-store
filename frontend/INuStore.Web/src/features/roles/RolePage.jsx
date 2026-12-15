@@ -45,12 +45,23 @@ function QueryState({ query, children }) {
   return children(query.data);
 }
 
+function formatAuditUser(userName, userId) {
+  if (userName) return userName;
+  return userId == null ? null : `ID: ${userId}`;
+}
+
 function RoleAudit({ role }) {
   const fields = [
-    ["Created at (UTC)", role.createdAtUtc],
-    ["Created by (user ID)", role.createdByUserId],
-    ["Updated at (UTC)", role.updatedAtUtc],
-    ["Updated by (user ID)", role.updatedByUserId],
+    ["Created at", role.createdAtDisplay],
+    [
+      "Created by",
+      formatAuditUser(role.createdByUserName, role.createdByUserId),
+    ],
+    ["Updated at", role.updatedAtDisplay],
+    [
+      "Updated by",
+      formatAuditUser(role.updatedByUserName, role.updatedByUserId),
+    ],
   ];
 
   return (

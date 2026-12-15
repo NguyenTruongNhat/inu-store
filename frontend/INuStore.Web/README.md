@@ -44,7 +44,9 @@ Trong **Import & Export → Roles**, frontend lấy danh sách role thật qua `
 
 Trang Roles gọi `GetAllRoles`, `GetRoleById`, `CreateRole`, `UpdateRole` và `DeleteRole` dưới `/api/v1/Role`. Sheet chi tiết đọc quyền đã gán qua `GET /api/v1/Role/{roleId}/permissions`. Danh mục quyền lấy từ `GET /api/v1/Permission/GetAllPermissions`; gán qua `PATCH /api/v1/Role/{roleId}/permissions` và gỡ qua `DELETE /api/v1/Role/{roleId}/permissions/{permissionId}`. Các thao tác này yêu cầu Admin. Role hệ thống có tên cố định và được phép sửa description cùng danh sách permission.
 
-Mục **Audit** trong sheet chi tiết lấy thời gian tạo, thời gian cập nhật (UTC) và ID người thao tác từ `value.role` của `GetRoleById`. Mỗi trường thiếu dữ liệu hiển thị `—`.
+Mục **Audit** trong sheet chi tiết lấy dữ liệu từ `value.role` của `GetRoleById`. Backend định dạng `createdAtDisplay` và `updatedAtDisplay` theo `dd/MM/yyyy HH:mm:ss` ở múi giờ `Asia/Ho_Chi_Minh`, đồng thời trả timestamp UTC. Mục **Created by** và **Updated by** dùng username hiện tại từ `createdByUserName` và `updatedByUserName`. Khi không tìm được tài khoản nhưng vẫn có ID, giao diện hiển thị `ID: 42` (với ID tương ứng). Trường không có dữ liệu hiển thị `—`.
+
+TODO cho tùy chọn múi giờ người dùng: thêm cột nullable `ApplicationUser.TimeZoneId` để lưu mã IANA như `Asia/Ho_Chi_Minh` hoặc `America/New_York`. Khi có cột, truyền múi giờ của người đang xem vào `DateTimeFormatter` và dùng `Asia/Ho_Chi_Minh` nếu người dùng chưa chọn.
 
 Direct Upload gửi một trường `file` bằng FormData tới `POST /api/v1/Files/buffered`. Backend chọn nơi lưu theo application parameter `FileStorageProvider` có giá trị `Local` hoặc `S3`, với cấu hình storage tương ứng. Sau thành công, dùng Copy ID hoặc Use this ID để tải qua `GET /api/v1/Files/{id}`. Download nhận nội dung thật và tên file từ `Content-Disposition`. Thao tác dùng phiên đăng nhập của console.
 

@@ -32,8 +32,8 @@ public sealed class MediaManagementController(IMediaManagementService service) :
         [FromRoute] Query.GetFileDetail request, CancellationToken cancellationToken)
     {
         var preview = await service.GetPreviewAsync(request.Id, cancellationToken);
-        Response.Headers.CacheControl = "no-store";
-        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.CacheControl = "no-store"; // Prevent caching of the response
+        Response.Headers.XContentTypeOptions = "nosniff"; // Prevent MIME type sniffing
 
         if (preview is MediaPreview.Content content)
         {

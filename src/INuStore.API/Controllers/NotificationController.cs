@@ -13,19 +13,16 @@ public class NotificationController(INotificationService notificationService) : 
 {
     [HttpGet("GetNotifications")]
     [Validate<Query.GetNotifications>]
-    public async Task<IActionResult> GetNotifications(
-        [FromQuery] Query.GetNotifications request, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetNotifications([FromQuery] Query.GetNotifications request, CancellationToken cancellationToken = default)
         => Ok(await notificationService.GetNotifications(request, cancellationToken));
 
     [HttpGet("GetNotificationById")]
     [Validate<Query.GetNotificationById>]
-    public async Task<IActionResult> GetNotificationById(
-        [FromQuery] Query.GetNotificationById request, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetNotificationById([FromQuery] Query.GetNotificationById request, CancellationToken cancellationToken = default)
         => Ok(await notificationService.GetNotificationById(request, cancellationToken));
 
     [HttpPut("UpdateNotificationBody")]
     [Validate<Command.UpdateNotificationBody>]
-    public async Task<IActionResult> UpdateNotificationBody(
-        [FromBody] Command.UpdateNotificationBody request, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> UpdateNotificationBody([FromBody] Command.UpdateNotificationBody request, CancellationToken cancellationToken = default)
         => Ok(await notificationService.UpdateNotificationBody(request, cancellationToken));
 }

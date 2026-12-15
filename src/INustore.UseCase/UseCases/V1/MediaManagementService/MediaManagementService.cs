@@ -28,8 +28,7 @@ public sealed class MediaManagementService(
         "video/mp4", "video/webm", "application/pdf", CsvContentType
     ];
 
-    public async Task<Result<PagedResult<Response.FileListItem>>> GetFilesAsync(
-        Query.GetFiles request, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<Response.FileListItem>>> GetFilesAsync(Query.GetFiles request, CancellationToken cancellationToken)
     {
         var query = unitOfWork.StoredFileRepository.FindAll();
         var totalCount = await query.CountAsync(cancellationToken);
@@ -46,19 +45,16 @@ public sealed class MediaManagementService(
         return Result.Success(page);
     }
 
-    public async Task<Result<Response.FileDetail>> GetFileDetailAsync(
-        Query.GetFileDetail request, CancellationToken cancellationToken)
+    public async Task<Result<Response.FileDetail>> GetFileDetailAsync(Query.GetFileDetail request, CancellationToken cancellationToken)
     {
-        var file = await unitOfWork.StoredFileRepository.GetByIdAsync(request.Id, cancellationToken)
-            ?? throw new StoredFileNotFoundException();
+        var file = await unitOfWork.StoredFileRepository.GetByIdAsync(request.Id, cancellationToken) ?? throw new StoredFileNotFoundException();
 
         return Result.Success(mapper.Map<Response.FileDetail>(file));
     }
 
     public async Task<MediaPreview> GetPreviewAsync(Guid id, CancellationToken cancellationToken)
     {
-        var file = await unitOfWork.StoredFileRepository.GetByIdAsync(id, cancellationToken)
-            ?? throw new StoredFileNotFoundException();
+        var file = await unitOfWork.StoredFileRepository.GetByIdAsync(id, cancellationToken) ?? throw new StoredFileNotFoundException();
         var contentType = GetPreviewContentType(file);
         var isS3 = file.StorageProvider == FileStorageProvider.S3;
 
@@ -82,18 +78,15 @@ public sealed class MediaManagementService(
 
         if (isS3)
         {
-            var metadata = await getPresignedStorage().GetMetadataAsync(file.StorageKey, cancellationToken)
-                ?? throw new StoredFileNotFoundException();
+            var metadata = await getPresignedStorage().GetMetadataAsync(file.StorageKey, cancellationToken) ?? throw new StoredFileNotFoundException();
             if (metadata.Size > maxSize)
             {
                 throw new FilePreviewTooLargeException();
             }
         }
 
-        var storage = getStorage(file.StorageProvider)
-            ?? throw new FileStorageProviderConfigurationException();
-        var result = await storage.OpenReadAsync(file.StorageKey, cancellationToken)
-            ?? throw new StoredFileNotFoundException();
+        var storage = getStorage(file.StorageProvider) ?? throw new FileStorageProviderConfigurationException();
+        var result = await storage.OpenReadAsync(file.StorageKey, cancellationToken) ?? throw new StoredFileNotFoundException();
 
         if (result.Content.CanSeek && result.Content.Length > maxSize)
         {

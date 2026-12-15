@@ -25,9 +25,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { reportDay, validateSample } from "./mockData.js";
-import { downloadCsv } from "./download.js";
+import { downloadBlob, downloadCsv } from "./download.js";
+import { createWorkbook } from "./workbook.js";
 
 const pageSize = 8;
+const userColumns = ["ID", "Username", "Email"];
+
+function userRows(users) {
+  return users.map(({ userId, userName, email }) => [userId, userName, email]);
+}
 
 export function UserTable({ users, showCreatedDate = true }) {
   if (!users.length) return <EmptyState>No users found.</EmptyState>;
@@ -115,27 +121,25 @@ export function ExportPanel({ users }) {
           <Button
             disabled={!selection.length}
             onClick={() =>
-              downloadCsv(
-                "users.csv",
-                ["ID", "Username", "Email"],
-                selection.map(({ userId, userName, email }) => [
-                  userId,
-                  userName,
-                  email,
-                ]),
-              )
+              downloadCsv("users.csv", userColumns, userRows(selection))
             }
           >
             <Download data-icon="inline-start" aria-hidden="true" />
             Download CSV ({selection.length})
           </Button>
-          <Button variant="outline" disabled aria-describedby="xlsx-status">
+          <Button
+            variant="outline"
+            disabled={!selection.length}
+            onClick={() =>
+              downloadBlob(
+                "users.xlsx",
+                createWorkbook("Users", [userColumns, ...userRows(selection)]),
+              )
+            }
+          >
             <FileSpreadsheet data-icon="inline-start" aria-hidden="true" />
             Export Excel
           </Button>
-          <span id="xlsx-status" className="text-sm text-muted-foreground">
-            XLSX integration pending
-          </span>
         </div>
         <UserTable users={pageUsers} showCreatedDate={false} />
         <div className="flex flex-wrap items-center justify-between gap-3">

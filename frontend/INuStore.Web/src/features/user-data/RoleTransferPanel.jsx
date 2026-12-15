@@ -37,7 +37,7 @@ import {
   roleColumns,
   roleRows,
 } from "./roleFiles.js";
-import { createRoleWorkbook } from "./roleWorkbook.js";
+import { createWorkbook } from "./workbook.js";
 
 const maxCsvBytes = 1024 * 1024;
 
@@ -237,7 +237,10 @@ export default function RoleTransferPanel({ accountId, active }) {
                 onClick={() =>
                   downloadBlob(
                     "roles.xlsx",
-                    createRoleWorkbook([roleColumns, ...roleRows(matches)]),
+                    createWorkbook("Roles", [
+                      roleColumns,
+                      ...roleRows(matches),
+                    ]),
                   )
                 }
               >

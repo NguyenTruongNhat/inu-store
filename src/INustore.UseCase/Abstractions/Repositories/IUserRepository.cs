@@ -5,6 +5,7 @@ namespace INuStore.UseCase.Abstractions.Repositories;
 public interface IUserRepository : IRepositoryBase<User, int>
 {
     Task<bool> ExistsByUserNameAsync(string userName, CancellationToken cancellationToken = default);
+    Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken = default);
     Task<int> CountByEmailForUpdateAsync(string email, int? excludedUserId, CancellationToken cancellationToken = default);
 
     Task<User?> GetUserByUserNameAsync(string userName, CancellationToken cancellationToken = default);

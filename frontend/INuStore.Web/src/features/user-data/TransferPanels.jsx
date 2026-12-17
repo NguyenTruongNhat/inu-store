@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { EmptyState } from "@/components/ConsolePage.jsx";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { reportDay, validateSample } from "./mockData.js";
+import { reportDay } from "./mockData.js";
 import { downloadBlob, downloadCsv } from "./download.js";
 import { createWorkbook } from "./workbook.js";
 
@@ -169,127 +168,6 @@ export function ExportPanel({ users }) {
             </Button>
           </div>
         </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-export function ImportPanel({ users, localUsers, onImport }) {
-  const [showPreview, setShowPreview] = useState(false);
-  const [importedRows, setImportedRows] = useState(null);
-  const rows = showPreview
-    ? (importedRows ?? validateSample([...users, ...localUsers]))
-    : null;
-  const imported = importedRows !== null;
-  const valid = rows?.filter(({ errors }) => !errors.length) ?? [];
-  const invalid = (rows?.length ?? 0) - valid.length;
-
-  function exportErrors() {
-    downloadCsv(
-      "user-import-errors.csv",
-      ["Row", "Field", "Reason"],
-      rows.flatMap(({ row, errors }) =>
-        errors.map(([field, reason]) => [row, field, reason]),
-      ),
-    );
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Import users from Excel</CardTitle>
-        <CardDescription>
-          Preview sample rows against existing usernames and emails. Import
-          applies only in this browser session.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div>
-          <h2 className="mb-2 text-sm font-semibold">Excel template preview</h2>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Username</TableHead>
-                <TableHead>Email</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow>
-                <TableCell>nora.tran</TableCell>
-                <TableCell>nora.tran@example.com</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant={rows ? "outline" : "default"}
-            onClick={() => {
-              setShowPreview(true);
-              setImportedRows(null);
-            }}
-          >
-            <FileSpreadsheet data-icon="inline-start" aria-hidden="true" />
-            Try sample import
-          </Button>
-          {invalid > 0 && (
-            <Button variant="outline" onClick={exportErrors}>
-              Download errors (CSV)
-            </Button>
-          )}
-        </div>
-        {rows && (
-          <>
-            <p className="text-sm" role="status">
-              {valid.length} {imported ? "imported" : "ready to import"} ·{" "}
-              {invalid} with errors
-            </p>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Row</TableHead>
-                  <TableHead>Username</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Validation</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map(({ row, userName, email, errors }) => (
-                  <TableRow key={row}>
-                    <TableCell>{row}</TableCell>
-                    <TableCell>{userName || "—"}</TableCell>
-                    <TableCell>{email || "—"}</TableCell>
-                    <TableCell className="whitespace-normal">
-                      {errors.length ? (
-                        errors.map(([field, reason]) => (
-                          <p key={field}>
-                            {field} — {reason}
-                          </p>
-                        ))
-                      ) : (
-                        <Badge variant="secondary">
-                          {imported ? "Imported" : "Valid"}
-                        </Badge>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <div>
-              <Button
-                disabled={imported || !valid.length}
-                onClick={() => {
-                  onImport(valid);
-                  setImportedRows(rows);
-                }}
-              >
-                Import {valid.length} valid{" "}
-                {valid.length === 1 ? "user" : "users"}
-              </Button>
-            </div>
-          </>
-        )}
       </CardContent>
     </Card>
   );

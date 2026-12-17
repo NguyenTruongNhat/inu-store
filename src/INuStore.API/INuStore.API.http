@@ -3,6 +3,20 @@
 @roleId = 1
 @storedFileId = 00000000-0000-4000-8000-000000000001
 
+### Import users from Excel (Admin)
+# Replace users-filled.xlsx with a completed copy of App_Data/Templates/users-import-template.xlsx.
+# HTTP 200 returns value.importedCount. HTTP 422 returns errors with row, field, and message.
+POST {{baseUrl}}/api/v1/User/ImportUsers
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=UserImportBoundary
+
+--UserImportBoundary
+Content-Disposition: form-data; name="file"; filename="users-filled.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./users-filled.xlsx
+--UserImportBoundary--
+
 ### List stored files (Admin)
 GET {{baseUrl}}/api/v1/MediaManagement?pageIndex=1&pageSize=10
 Authorization: Bearer {{accessToken}}

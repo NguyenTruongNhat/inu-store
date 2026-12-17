@@ -5,7 +5,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeading } from "@/components/ConsolePage.jsx";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
 import { errorMessage, userKeys, userRequest } from "@/features/users/api.js";
-import { ExportPanel, ImportPanel } from "./TransferPanels.jsx";
+import { ExportPanel } from "./TransferPanels.jsx";
+import ImportPanel from "./ImportPanel.jsx";
 import ReportsPanel from "./ReportsPanel.jsx";
 import RoleTransferPanel from "./RoleTransferPanel.jsx";
 import { seedUsers } from "./mockData.js";
@@ -56,29 +57,15 @@ export default function UserDataPage() {
 }
 
 function UserDataWorkspace({ accountId }) {
-  const [localUsers, setLocalUsers] = useState([]);
   const [tab, setTab] = useState("browser");
   const [userTab, setUserTab] = useState("export");
   const users = useQuery({
     queryKey: [...userKeys(accountId), "transfer"],
     queryFn: loadUsers,
-    enabled: tab === "browser" && userTab !== "reports",
+    enabled: tab === "browser" && userTab === "export",
     retry: false,
   });
   const usersReady = users.isSuccess;
-
-  function importUsers(rows) {
-    const createdAtUtc = new Date().toISOString();
-    setLocalUsers((current) => [
-      ...current,
-      ...rows.map(({ userName, email }, index) => ({
-        userId: seedUsers.length + current.length + index + 1,
-        userName,
-        email,
-        createdAtUtc,
-      })),
-    ]);
-  }
 
   return (
     <>
@@ -127,22 +114,14 @@ function UserDataWorkspace({ accountId }) {
               forceMount
               className="data-[state=inactive]:hidden"
             >
-              {usersReady ? (
-                <ImportPanel
-                  users={users.data}
-                  localUsers={localUsers}
-                  onImport={importUsers}
-                />
-              ) : (
-                <UserListStatus query={users} />
-              )}
+              <ImportPanel accountId={accountId} />
             </TabsContent>
             <TabsContent
               value="reports"
               forceMount
               className="data-[state=inactive]:hidden"
             >
-              <ReportsPanel users={[...seedUsers, ...localUsers]} />
+              <ReportsPanel users={seedUsers} />
             </TabsContent>
           </Tabs>
         </TabsContent>

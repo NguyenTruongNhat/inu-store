@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddAppServices(this IServiceCollection services)
     => services.AddScoped<IUserService, UserService>()
+               .AddScoped<UserImportService>()
                .AddScoped<IRoleService, RoleService>()
                .AddScoped<IPermissionService, PermissionService>()
                .AddScoped<IApplicationParameterService, ApplicationParameterService>()

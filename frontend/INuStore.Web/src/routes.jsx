@@ -29,6 +29,9 @@ const NotificationDetailPage = lazy(
   () => import("./features/notifications/NotificationDetailPage.jsx"),
 );
 const FilesPage = lazy(() => import("./features/files/FilesPage.jsx"));
+const TicketMasterPage = lazy(
+  () => import("./features/ticketmaster/TicketMasterPage.jsx"),
+);
 const MediaListPage = lazy(
   () => import("./features/media-management/MediaListPage.jsx"),
 );
@@ -92,6 +95,7 @@ export default function AppRoutes() {
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<ConsoleEntry />}>
           <Route index element={<OverviewPage />} />
+          <Route path="/ticketmaster" element={<TicketMasterPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route
             path="/users"

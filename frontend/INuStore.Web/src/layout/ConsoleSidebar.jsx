@@ -7,6 +7,7 @@ import {
   Package,
   Shield,
   SlidersHorizontal,
+  Ticket,
   Users,
 } from "lucide-react";
 import { useSidebar } from "@/hooks/use-sidebar";
@@ -24,7 +25,12 @@ import {
 } from "@/components/ui/sidebar";
 
 const groups = [
-  { items: [{ path: "/", title: "Overview", icon: LayoutDashboard }] },
+  {
+    items: [
+      { path: "/", title: "Overview", icon: LayoutDashboard },
+      { path: "/ticketmaster", title: "TicketMaster", icon: Ticket },
+    ],
+  },
   {
     title: "Administration",
     items: [

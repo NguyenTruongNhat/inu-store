@@ -4,7 +4,7 @@
 
 INuStore là ASP.NET Core API quản lý tài khoản, xác thực, role, permission và các quan hệ gán quyền.
 Cả bảy project đều target `net10.0`; tầng lưu trữ dùng EF Core 10.0.14 với SQL Server.
-Ứng dụng dùng BCrypt, JWT ký bằng HS256 và Redis để lưu phiên refresh token. Đây là bản tiếng Việt của [AGENTS.md](AGENTS.md); khi tài liệu khác với code, lấy code làm căn cứ.
+Ứng dụng dùng BCrypt, JWT ký bằng HS256 và Redis để lưu phiên refresh token. Đây là bản tiếng Việt của [CLAUDE.md](CLAUDE.md); khi tài liệu khác với code, lấy code làm căn cứ.
 
 ## 2. Kiến trúc
 

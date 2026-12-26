@@ -1,5 +1,9 @@
+using INuStore.Domain.Entities.Files;
+using INuStore.Domain.Exceptions;
 using INuStore.UseCase.Abstractions.Repositories;
 using INuStore.UseCase.Abstractions.UnitOfWork;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace INuStore.Infrastructure;
 
@@ -29,9 +33,23 @@ public class EFUnitOfWork : IUnitOfWork
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
+        catch (DbUpdateException exception) when (IsDuplicateStoredFile(exception))
+        {
+            throw new FileConfirmationConflictException(exception);
+        }
     }
 
     async ValueTask IAsyncDisposable.DisposeAsync()
         => await _context.DisposeAsync();
+
+    private static bool IsDuplicateStoredFile(DbUpdateException exception)
+        => exception is { InnerException: SqlException { Number: 2627 }, Entries: [{ Entity: StoredFile }] };
 }

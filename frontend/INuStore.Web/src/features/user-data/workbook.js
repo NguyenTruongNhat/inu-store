@@ -78,7 +78,7 @@ function xmlText(value) {
     .replaceAll("\r", "&#13;");
 }
 
-export function createRoleWorkbook(rows) {
+export function createWorkbook(sheetName, rows) {
   const sheetData = rows
     .map((row) => {
       const cells = row.map((value) =>
@@ -101,7 +101,7 @@ export function createRoleWorkbook(rows) {
       <Relationship Id="rId1" Type="${officeRelationships}/officeDocument" Target="xl/workbook.xml"/>
     </Relationships>`,
     "xl/workbook.xml": `<workbook xmlns="${sheetNamespace}" xmlns:r="${officeRelationships}">
-      <sheets><sheet name="Roles" sheetId="1" r:id="rId1"/></sheets>
+      <sheets><sheet name="${xmlText(sheetName).replaceAll('"', "&quot;")}" sheetId="1" r:id="rId1"/></sheets>
     </workbook>`,
     "xl/_rels/workbook.xml.rels": `<Relationships xmlns="${packageNamespace}/relationships">
       <Relationship Id="rId1" Type="${officeRelationships}/worksheet" Target="worksheets/sheet1.xml"/>

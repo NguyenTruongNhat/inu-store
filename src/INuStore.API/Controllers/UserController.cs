@@ -1,7 +1,11 @@
+using INuStore.API.Files;
 using INuStore.API.Filters;
+using INuStore.API.Models;
+using INuStore.Contract.Abstractions.Share;
 using INuStore.Contract.Service.V1.User;
 using INuStore.Domain.Enums;
 using INuStore.UseCase.Abstractions.Services;
+using INuStore.UseCase.UseCases.V1.UserService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -52,6 +56,35 @@ public class UserController : ApiController
     {
         var result = await _userService.CreateUser(request, cancellationToken);
         return Ok(result);
+    }
+
+    [HttpPost("ImportUsers")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(UserImportForm.MaxFileSize + 64 * 1024)]
+    [Validate<UserImportForm>]
+    public async Task<IActionResult> ImportUsers(
+        [FromForm] UserImportForm request, [FromServices] UserImportService service, CancellationToken cancellationToken)
+    {
+        await using var stream = request.File!.OpenReadStream();
+        List<Command.ImportUserRow> rows;
+        List<Response.ImportUserError> workbookErrors;
+
+        try
+        {
+            (rows, workbookErrors) = UserWorkbookReader.Read(stream, cancellationToken);
+        }
+        catch (InvalidDataException)
+        {
+            return BadRequest(new { detail = "Use a valid Users workbook with Username, Email and Password columns." });
+        }
+
+        var errors = await service.ImportUsers(rows, workbookErrors, cancellationToken);
+        if (errors.Count > 0)
+        {
+            return UnprocessableEntity(new { detail = "The workbook contains errors.", errors });
+        }
+
+        return Ok(Result.Success(new Response.ImportUsersResponse(rows.Count)));
     }
 
     [HttpPut("UpdateUser")]

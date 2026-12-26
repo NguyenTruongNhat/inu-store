@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Versioning" Version="5.1.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Versioning.ApiExplorer" Version="5.1.0" />
@@ -28,6 +29,10 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="INuStore.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="App_Data\Templates\" />
   </ItemGroup>
 
 </Project>

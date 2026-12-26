@@ -3,6 +3,20 @@
 @roleId = 1
 @storedFileId = 00000000-0000-4000-8000-000000000001
 
+### Import users from Excel (Admin)
+# Replace users-filled.xlsx with a completed copy of App_Data/Templates/users-import-template.xlsx.
+# HTTP 200 returns value.importedCount. HTTP 422 returns errors with row, field, and message.
+POST {{baseUrl}}/api/v1/User/ImportUsers
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=UserImportBoundary
+
+--UserImportBoundary
+Content-Disposition: form-data; name="file"; filename="users-filled.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./users-filled.xlsx
+--UserImportBoundary--
+
 ### List stored files (Admin)
 GET {{baseUrl}}/api/v1/MediaManagement?pageIndex=1&pageSize=10
 Authorization: Bearer {{accessToken}}
@@ -16,6 +30,15 @@ Authorization: Bearer {{accessToken}}
 # HTTP 200 returns file content or a temporary S3 link in value.url.
 # Unsupported types return 415. Files above the preview size limit return 413.
 GET {{baseUrl}}/api/v1/MediaManagement/{{storedFileId}}/preview
+Authorization: Bearer {{accessToken}}
+
+### Read role details and audit (Admin)
+# value.role includes createdAtUtc, createdByUserId, updatedAtUtc, and updatedByUserId.
+# The UTC fields use ISO 8601 with a Z suffix.
+# createdAtDisplay and updatedAtDisplay use dd/MM/yyyy HH:mm:ss in Asia/Ho_Chi_Minh.
+# createdByUserName and updatedByUserName show current usernames when the accounts exist.
+# Each audit field can be null.
+GET {{baseUrl}}/api/v1/Role/GetRoleById?roleId={{roleId}}
 Authorization: Bearer {{accessToken}}
 
 ### Read permissions assigned to a role (Admin)

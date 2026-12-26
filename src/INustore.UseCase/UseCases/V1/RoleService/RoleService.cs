@@ -30,7 +30,15 @@ public sealed class RoleService(IUnitOfWork unitOfWork, IMapper mapper) : IRoleS
     public async Task<Result<Response.GetRoleByIdResponse>> GetRoleById(Query.GetRoleById request, CancellationToken cancellationToken = default)
     {
         var role = await FindRoleAsync(request.RoleId, cancellationToken);
-        return Result.Success(new Response.GetRoleByIdResponse(mapper.Map<Response.RoleResponse>(role)));
+        var userIds = new[] { role.CreatedByUserId, role.UpdatedByUserId }.OfType<int>().ToArray();
+        var userNames = await unitOfWork.UserRepository.GetUserNamesByIdsAsync(userIds, cancellationToken);
+        var response = mapper.Map<Response.RoleDetailResponse>(role) with
+        {
+            CreatedByUserName = role.CreatedByUserId is int creatorId ? userNames.GetValueOrDefault(creatorId) : null,
+            UpdatedByUserName = role.UpdatedByUserId is int updaterId ? userNames.GetValueOrDefault(updaterId) : null,
+        };
+
+        return Result.Success(new Response.GetRoleByIdResponse(response));
     }
 
     public async Task<Result> CreateRole(Command.CreateRole request, CancellationToken cancellationToken = default)

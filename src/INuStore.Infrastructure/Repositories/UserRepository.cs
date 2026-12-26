@@ -16,6 +16,9 @@ public sealed class UserRepository : RepositoryBase<User, int>, IUserRepository
     public Task<bool> ExistsByUserNameAsync(string userName, CancellationToken cancellationToken = default)
         => _context.Users.AnyAsync(user => user.UserName == userName, cancellationToken);
 
+    public Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken = default)
+        => _context.Users.AnyAsync(user => user.Email == email, cancellationToken);
+
     public Task<int> CountByEmailForUpdateAsync(string email, int? excludedUserId, CancellationToken cancellationToken = default)
     {
         if (_context.Database.CurrentTransaction is null)
@@ -38,6 +41,20 @@ public sealed class UserRepository : RepositoryBase<User, int>, IUserRepository
             .Include(user => user.UserRoles)
                 .ThenInclude(userRole => userRole.Role)
             .SingleOrDefaultAsync(user => user.UserName == userName, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<int, string>> GetUserNamesByIdsAsync(
+        IReadOnlyCollection<int> userIds, CancellationToken cancellationToken = default)
+    {
+        if (userIds.Count == 0)
+        {
+            return new Dictionary<int, string>();
+        }
+
+        var distinctIds = userIds.Distinct().ToArray();
+        return await FindAll(user => distinctIds.Contains(user.Id))
+            .Select(user => new { user.Id, user.UserName })
+            .ToDictionaryAsync(user => user.Id, user => user.UserName, cancellationToken);
+    }
 
     public Task<User?> GetUserWithRolesAsync(int userId, CancellationToken cancellationToken = default)
     {

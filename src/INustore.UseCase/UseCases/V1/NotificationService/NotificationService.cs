@@ -28,8 +28,7 @@ public sealed class NotificationService(IUnitOfWork unitOfWork, IMapper mapper) 
             .ProjectTo<Response.NotificationListItem>(mapper.ConfigurationProvider)
             .ToListAsync(cancellationToken);
 
-        var page = PagedResult<Response.NotificationListItem>.Create(
-            items, request.PageIndex, request.PageSize, totalCount);
+        var page = PagedResult<Response.NotificationListItem>.Create(items, request.PageIndex, request.PageSize, totalCount);
 
         return Result.Success(page);
     }

@@ -3,6 +3,7 @@
 public static class Command
 {
     public record CreateUser(string UserName, string Email, string Password);
+    public sealed record ImportUserRow(int Row, CreateUser User);
     public record UpdateUser(int UserId, string UserName, string Email);
     public record DeleteUser(int UserId);
 

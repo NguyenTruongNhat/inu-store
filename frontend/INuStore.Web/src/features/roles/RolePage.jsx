@@ -45,6 +45,40 @@ function QueryState({ query, children }) {
   return children(query.data);
 }
 
+function formatAuditUser(userName, userId) {
+  if (userName) return userName;
+  return userId == null ? null : `ID: ${userId}`;
+}
+
+function RoleAudit({ role }) {
+  const fields = [
+    ["Created at", role.createdAtDisplay],
+    [
+      "Created by",
+      formatAuditUser(role.createdByUserName, role.createdByUserId),
+    ],
+    ["Updated at", role.updatedAtDisplay],
+    [
+      "Updated by",
+      formatAuditUser(role.updatedByUserName, role.updatedByUserId),
+    ],
+  ];
+
+  return (
+    <section className="grid gap-3 border-t pt-4">
+      <h3 className="text-sm font-medium">Audit</h3>
+      <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        {fields.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="wrap-anywhere">{value ?? "—"}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export default function RolePage() {
   const accountId = useAuthStore((state) => state.session?.account.id);
   return <RoleWorkspace key={accountId} accountId={accountId} />;
@@ -236,6 +270,7 @@ function RoleWorkspace({ accountId }) {
                 <CatalogDetails
                   entry={{ ...data.role, id: data.role.roleId }}
                 />
+                <RoleAudit role={data.role} />
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => show("edit")}>Edit role</Button>
                   <Button

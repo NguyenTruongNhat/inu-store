@@ -1,6 +1,9 @@
 using ApiGateway.DependencyInjection.Extensions;
+using FluentValidation;
 using INuStore.API.Authorization;
 using INuStore.API.Middlewares;
+using INuStore.API.Models;
+using INuStore.Infrastructure.Interceptors;
 using INuStore.UseCase.Abstractions.Security;
 using Microsoft.AspNetCore.Mvc.Versioning;
 
@@ -12,6 +15,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddTransient<ExceptionHandlingMiddleware>();
         services.AddScoped<TransactionMiddleware>();
+        services.AddScoped<IValidator<UserImportForm>, UserImportFormValidator>();
 
         services.AddControllers();
         services.AddOpenApi();
@@ -27,6 +31,7 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
+        services.AddSingleton<IAuditUserAccessor, HttpAuditUserAccessor>();
 
 
         return services;

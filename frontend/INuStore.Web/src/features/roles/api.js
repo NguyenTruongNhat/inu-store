@@ -16,7 +16,18 @@ const permission = z.object({
 });
 export const roleSchemas = {
   list: z.object({ roles: z.array(role) }),
-  detail: z.object({ role }),
+  detail: z.object({
+    role: role.extend({
+      createdAtUtc: z.iso.datetime().nullish(),
+      createdByUserId: z.number().int().nullish(),
+      updatedAtUtc: z.iso.datetime().nullish(),
+      updatedByUserId: z.number().int().nullish(),
+      createdAtDisplay: z.string().nullish(),
+      updatedAtDisplay: z.string().nullish(),
+      createdByUserName: z.string().nullish(),
+      updatedByUserName: z.string().nullish(),
+    }),
+  }),
   assigned: z.object({
     roleId: z.number().int().positive(),
     permissions: z.array(permission),

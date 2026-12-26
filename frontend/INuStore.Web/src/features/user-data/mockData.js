@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { downloadCsv } from "./download.js";
 
 export const timeZone = "Asia/Bangkok";
@@ -43,58 +42,6 @@ export const seedUsers = [
   email: userName + "@example.com",
   createdAtUtc: new Date(Date.now() - (index + 1) * 86400000).toISOString(),
 }));
-
-const sampleRows = [
-  [" nora.tran ", "nora.tran@example.com"],
-  ["", "missing-name@example.com"],
-  ["leo.nguyen", "invalid-email"],
-  [" ALEX.MORGAN ", "new.address@example.com"],
-  ["an.vo", " BAO.TRAN@example.com "],
-  ["NORA.TRAN", "another.address@example.com"],
-  ["maya.le", "maya.le@example.com"],
-];
-
-const rowSchema = z.object({
-  userName: z
-    .string()
-    .min(3, "Enter at least 3 characters.")
-    .max(50, "Enter at most 50 characters.")
-    .regex(
-      /^[a-zA-Z0-9._-]+$/,
-      "Use letters, digits, dots, underscores or hyphens.",
-    ),
-  email: z
-    .string()
-    .min(1, "Enter an email address.")
-    .max(254, "Enter at most 254 characters.")
-    .email("Enter a valid email address."),
-});
-const fieldLabels = { userName: "Username", email: "Email" };
-
-export function validateSample(users) {
-  const names = new Set(users.map(({ userName }) => userName.toLowerCase()));
-  const emails = new Set(users.map(({ email }) => email.toLowerCase()));
-
-  return sampleRows.map(([rawName, rawEmail], index) => {
-    const userName = rawName.trim();
-    const email = rawEmail.trim();
-    const nameKey = userName.toLowerCase();
-    const emailKey = email.toLowerCase();
-    const result = rowSchema.safeParse({ userName, email });
-    const errors = new Map();
-    for (const issue of result.error?.issues ?? []) {
-      const field = fieldLabels[issue.path[0]];
-      if (!errors.has(field)) errors.set(field, issue.message);
-    }
-    if (names.has(nameKey)) errors.set("Username", "Duplicate username.");
-    if (emails.has(emailKey)) errors.set("Email", "Duplicate email.");
-    if (!errors.size) {
-      names.add(nameKey);
-      emails.add(emailKey);
-    }
-    return { row: index + 2, userName, email, errors: [...errors] };
-  });
-}
 
 export function downloadUsers(fileName, users) {
   downloadCsv(

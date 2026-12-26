@@ -26,6 +26,7 @@
   <Folder Name="/Solution Items/requirement/">
     <File Path="requirement/overview.md" />
     <File Path="requirement/requirement-advand.md" />
+    <File Path="requirement/ticketmaster.md" />
   </Folder>
   <Folder Name="/Solution Items/technical-docs/">
     <File Path="technical-docs/0.custom-middleware.MD" />

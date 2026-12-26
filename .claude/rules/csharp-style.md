@@ -12,3 +12,8 @@ paths:
 - Await DbContext operations sequentially (the threading comment in `UserService.ReplaceUserRoles` suggests
   otherwise for no-tracking queries).
 - Omit XML `summary`/`inheritdoc` comments.
+- Write code for humans first: it should read top to bottom without decoding. Prefer clear code over short code.
+- Give each method one job and a name that says what it does (`GetStatusCode`, `LogException`).
+- Avoid clever constructs: nullable tricks with pattern matching, casts that rely on an earlier check, nested
+  ternaries, or one method returning several unrelated values as a tuple.
+- Write comments in English, and only to explain why.

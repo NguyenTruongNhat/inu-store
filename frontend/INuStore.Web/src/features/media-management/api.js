@@ -110,8 +110,5 @@ export function mediaError(error) {
   if (error.status === 401) return "Your session has expired.";
   if (error.status === 403) return "Only admins can access Media Management.";
   if (error.status === 404) return "This file was not found.";
-  if (error.status === 413) return "This file exceeds the preview size limit.";
-  if (error.status === 415)
-    return "This file type is not supported for preview.";
   return error.message || "Could not load media data.";
 }

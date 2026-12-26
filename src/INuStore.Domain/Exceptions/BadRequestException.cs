@@ -2,8 +2,8 @@
 
 public abstract class BadRequestException : DomainException
 {
-    protected BadRequestException(string message)
-        : base("Bad Request", message)
+    protected BadRequestException(string message, Exception? innerException = null)
+        : base("Bad Request", message, innerException)
     {
     }
 }

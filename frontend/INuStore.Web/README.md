@@ -6,7 +6,7 @@ INuStore Web là ứng dụng React để thực hành đăng nhập và quản 
 
 Cài Node.js và npm. Có thể bắt đầu với Node.js 24.x, tương thích với yêu cầu của các công cụ trong [package-lock.json](package-lock.json).
 
-**Terminal backend.** Chuẩn bị .NET SDK 10 và cấu hình kết nối SQL Server, Redis cùng các giá trị JWT. Tên biến môi trường nằm trong [hướng dẫn repository](../../AGENTS.md#9-security-and-config). Xác nhận database đích trước khi chạy vì API ở môi trường Development tự áp dụng migration khi khởi động. Từ thư mục gốc repository, chạy:
+**Terminal backend.** Chuẩn bị .NET SDK 10 và cấu hình kết nối SQL Server, Redis cùng các giá trị JWT. Tên biến môi trường nằm trong [hướng dẫn repository](../../.claude/rules/security.md). Xác nhận database đích trước khi chạy vì API ở môi trường Development tự áp dụng migration khi khởi động. Từ thư mục gốc repository, chạy:
 
 ```powershell
 dotnet run --project src/INuStore.API/INuStore.API.csproj --launch-profile https

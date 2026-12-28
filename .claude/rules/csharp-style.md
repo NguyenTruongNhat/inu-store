@@ -17,3 +17,5 @@ paths:
 - Avoid clever constructs: nullable tricks with pattern matching, casts that rely on an earlier check, nested
   ternaries, or one method returning several unrelated values as a tuple.
 - Write comments in English, and only to explain why.
+- Define new domain enumerations with `Ardalis.SmartEnum` (see `Domain/Enums/RoleType.cs`), not `enum`; map them in EF
+  with `HasConversion` to their `int` value. Existing `enum` types stay unless asked to convert them.

@@ -118,6 +118,9 @@ public static class ServiceCollectionExtensions
         services.AddTransient<INotificationRepository, NotificationRepository>();
         services.AddTransient<IApplicationParameterRepository, ApplicationParameterRepository>();
         services.AddTransient<IStoredFileRepository, StoredFileRepository>();
+        services.AddTransient<IVenueRepository, VenueRepository>();
+        services.AddTransient<IPerformerRepository, PerformerRepository>();
+        services.AddTransient<IEventRepository, EventRepository>();
 
     }
 

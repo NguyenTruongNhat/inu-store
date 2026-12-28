@@ -12,6 +12,9 @@ public interface IUnitOfWork : IAsyncDisposable
     INotificationRepository NotificationRepository { get; }
     IApplicationParameterRepository ApplicationParameterRepository { get; }
     IStoredFileRepository StoredFileRepository { get; }
+    IVenueRepository VenueRepository { get; }
+    IPerformerRepository PerformerRepository { get; }
+    IEventRepository EventRepository { get; }
 
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

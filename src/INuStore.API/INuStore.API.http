@@ -113,3 +113,33 @@ Content-Type: application/json
   "notificationId": "{{notificationId}}",
   "body": "<p>Welcome to INuStore!</p>"
 }
+
+
+### Create a venue with 4 rows of 8 seats (Admin)
+POST {{baseUrl}}/api/v1/Venue/CreateVenue
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "Test Hall", "city": "Da Nang", "address": "1 Bach Dang", "rowCount": 4, "seatsPerRow": 8 }
+
+### List venues (Admin)
+GET {{baseUrl}}/api/v1/Venue/GetAllVenues
+Authorization: Bearer {{accessToken}}
+
+### Create a performer (Admin)
+POST {{baseUrl}}/api/v1/Performer/CreatePerformer
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "Test Band", "description": "Demo performer" }
+
+### List performers (Admin)
+GET {{baseUrl}}/api/v1/Performer/GetAllPerformers
+Authorization: Bearer {{accessToken}}
+
+### Create an event (Admin): use ids from the two lists above
+POST {{baseUrl}}/api/v1/Event/CreateEvent
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "venueId": 3, "performerId": 7, "name": "Test Night", "description": null, "category": "Music", "startsAtUtc": "2027-06-01T12:00:00Z", "price": 500000 }

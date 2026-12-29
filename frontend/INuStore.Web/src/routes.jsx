@@ -32,6 +32,21 @@ const FilesPage = lazy(() => import("./features/files/FilesPage.jsx"));
 const TicketMasterPage = lazy(
   () => import("./features/ticketmaster/TicketMasterPage.jsx"),
 );
+const VenuesPage = lazy(
+  () => import("./features/ticket-management/VenuesPage.jsx"),
+);
+const VenueDetailPage = lazy(
+  () => import("./features/ticket-management/VenueDetailPage.jsx"),
+);
+const EventsPage = lazy(
+  () => import("./features/ticket-management/EventsPage.jsx"),
+);
+const TicketsPage = lazy(
+  () => import("./features/ticket-management/TicketsPage.jsx"),
+);
+const BookingsPage = lazy(
+  () => import("./features/ticket-management/BookingsPage.jsx"),
+);
 const MediaListPage = lazy(
   () => import("./features/media-management/MediaListPage.jsx"),
 );
@@ -96,6 +111,46 @@ export default function AppRoutes() {
         <Route element={<ConsoleEntry />}>
           <Route index element={<OverviewPage />} />
           <Route path="/ticketmaster" element={<TicketMasterPage />} />
+          <Route
+            path="/ticketing/venues"
+            element={
+              <RequireAdmin>
+                <VenuesPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/ticketing/venues/:venueId"
+            element={
+              <RequireAdmin>
+                <VenueDetailPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/ticketing/events"
+            element={
+              <RequireAdmin>
+                <EventsPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/ticketing/tickets"
+            element={
+              <RequireAdmin>
+                <TicketsPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/ticketing/bookings"
+            element={
+              <RequireAdmin>
+                <BookingsPage />
+              </RequireAdmin>
+            }
+          />
           <Route path="/profile" element={<ProfilePage />} />
           <Route
             path="/users"

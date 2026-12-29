@@ -37,8 +37,15 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 | `/permissions`                | Admin lọc, xem chi tiết và tạo/sửa/xóa permission qua API.                            |
 | `/parameters`                 | Admin tìm theo key, tạo parameter và sửa value qua API.                          |
 | `/files`                      | Direct, Presigned, Multipart Upload và tải file theo ID. |
+| `/ticketing/venues`           | Admin tìm và tạo venue trên dữ liệu mẫu. |
+| `/ticketing/venues/:venueId`  | Admin xem chi tiết và sơ đồ ghế, sửa và xóa venue trên dữ liệu mẫu. |
+| `/ticketing/events`           | Admin xem, tạo, sửa và xóa event trên dữ liệu mẫu. |
+| `/ticketing/tickets`          | Admin lọc vé và đổi giá vé còn trống trên dữ liệu mẫu. |
+| `/ticketing/bookings`         | Admin lọc, xem chi tiết và hủy booking đang chờ trên dữ liệu mẫu. |
 
 Users, Roles, Permissions và Parameters quản lý dữ liệu API bằng TanStack Query và dùng phiên đăng nhập hiện tại. Users lưu chế độ hiển thị và phân trang trong URL.
+
+Các trang `/ticketing/*` chưa gọi backend. Dữ liệu nằm trong bộ nhớ tại `src/features/ticket-management/mockData.js` và trở về ban đầu khi tải lại trang. Khi có API, thay thân các hàm trong `api.js` cùng thư mục bằng `authenticatedRequest`.
 
 Trong **Import & Export → Users**, Export gọi `GET /api/v1/User/GetAllUsers` bằng phiên Admin và tạo CSV hoặc Excel (.xlsx) theo bộ lọc và phạm vi đã chọn. Reports dùng dữ liệu demo.
 

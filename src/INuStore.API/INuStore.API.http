@@ -228,3 +228,11 @@ Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 { "bookingId": "00000000-0000-0000-0000-000000000001" }
+
+### Pay for my booking (signed-in user): tok_success pays, any other token is declined
+# The result arrives about 2 seconds later. Read paymentStatus in GetMyBookings.
+POST {{baseUrl}}/api/v1/Booking/PayBooking
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "bookingId": "00000000-0000-0000-0000-000000000001", "paymentToken": "tok_success" }

@@ -8,5 +8,5 @@ public static class Response
     public sealed record ReserveTicketResponse(Guid BookingId, DateTime ExpiresAtUtc);
 
     public sealed record MyBookingResponse(Guid Id, int TicketId, int EventId, string EventName, DateTime StartsAtUtc,
-        string VenueName, string Seat, decimal Amount, string Status, DateTime ExpiresAtUtc);
+        string VenueName, string Seat, decimal Amount, string Status, DateTime ExpiresAtUtc, string? PaymentStatus);
 }

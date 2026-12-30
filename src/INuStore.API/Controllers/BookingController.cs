@@ -4,12 +4,13 @@ using INuStore.Domain.Enums;
 using INuStore.UseCase.Abstractions.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PaymentCommand = INuStore.Contract.Service.V1.Payment.Command;
 
 namespace INuStore.API.Controllers;
 
 [Authorize]
 [ApiVersion("1")]
-public class BookingController(IBookingService bookingService) : ApiController
+public class BookingController(IBookingService bookingService, IPaymentService paymentService) : ApiController
 {
     [Authorize(Roles = nameof(RoleType.Admin))]
     [HttpGet("GetBookings")]
@@ -32,6 +33,11 @@ public class BookingController(IBookingService bookingService) : ApiController
     [Validate<Command.ReserveTicket>]
     public async Task<IActionResult> ReserveTicket([FromBody] Command.ReserveTicket request, CancellationToken cancellationToken = default)
         => Ok(await bookingService.ReserveTicket(request, cancellationToken));
+
+    [HttpPost("PayBooking")]
+    [Validate<PaymentCommand.PayBooking>]
+    public async Task<IActionResult> PayBooking([FromBody] PaymentCommand.PayBooking request, CancellationToken cancellationToken = default)
+        => Ok(await paymentService.PayBooking(request, cancellationToken));
 
     [HttpPost("CancelBooking")]
     [Validate<Command.CancelBooking>]

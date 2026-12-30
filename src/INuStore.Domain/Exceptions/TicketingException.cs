@@ -35,6 +35,12 @@ public static class TicketingException
     public sealed class PaymentAttemptsExceededException()
         : ConflictException("The booking has reached the maximum number of payment attempts.");
 
+    public sealed class PaymentNotFoundException(string providerPaymentId)
+        : NotFoundException($"The payment with the provider id {providerPaymentId} was not found.");
+
+    public sealed class InvalidPaymentWebhookException()
+        : BadRequestException("The webhook body is invalid.");
+
     public sealed class VenueHasEventsException()
         : ConflictException("This venue still has events. Delete its events first.");
 

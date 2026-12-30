@@ -80,28 +80,54 @@ public sealed class BookingService(IUnitOfWork unitOfWork, ICurrentUser currentU
     {
         var userId = GetUserId();
         var utcNow = DateTime.UtcNow;
+        var payments = unitOfWork.PaymentRepository.FindAll();
+
+        // A booking that needs a refund stays visible after it expires, so the customer does not lose track of the money.
         var bookings = unitOfWork.BookingRepository.FindAll(booking => booking.UserId == userId
             && (booking.Status == BookingStatus.Confirmed
-                || booking.Status == BookingStatus.Pending && booking.ExpiresAtUtc > utcNow));
+                || booking.Status == BookingStatus.Pending && booking.ExpiresAtUtc > utcNow
+                || payments.Any(payment => payment.BookingId == booking.Id && payment.Status == PaymentStatus.RefundRequired)));
 
         var totalCount = await bookings.CountAsync(cancellationToken);
-        var items = await bookings
+        var rows = await bookings
             .OrderByDescending(booking => booking.CreatedAtUtc)
             .ThenBy(booking => booking.Id)
             .Skip((request.PageIndex - 1) * request.PageSize)
             .Take(request.PageSize)
-            .Select(booking => new Response.MyBookingResponse(
+            .Select(booking => new
+            {
                 booking.Id,
                 booking.TicketId,
                 booking.Ticket.EventId,
-                booking.Ticket.Event.Name,
-                AsUtc(booking.Ticket.Event.StartsAtUtc),
-                booking.Ticket.Event.Venue.Name,
-                booking.Ticket.Seat.Row + booking.Ticket.Seat.Number.ToString(),
+                EventName = booking.Ticket.Event.Name,
+                booking.Ticket.Event.StartsAtUtc,
+                VenueName = booking.Ticket.Event.Venue.Name,
+                booking.Ticket.Seat.Row,
+                booking.Ticket.Seat.Number,
                 booking.Amount,
-                booking.Status.Name,
-                AsUtc(booking.ExpiresAtUtc)))
+                booking.Status,
+                booking.ExpiresAtUtc,
+                PaymentAttempts = payments
+                    .Where(payment => payment.BookingId == booking.Id)
+                    .Select(payment => payment.Status)
+                    .ToList()
+            })
             .ToListAsync(cancellationToken);
+
+        var items = rows
+            .Select(row => new Response.MyBookingResponse(
+                row.Id,
+                row.TicketId,
+                row.EventId,
+                row.EventName,
+                AsUtc(row.StartsAtUtc),
+                row.VenueName,
+                $"{row.Row}{row.Number}",
+                row.Amount,
+                BookingDisplayStatus.Get(row.Status, row.ExpiresAtUtc, utcNow),
+                AsUtc(row.ExpiresAtUtc),
+                PaymentDisplayStatus.Get(row.PaymentAttempts)))
+            .ToList();
 
         return Result.Success(PagedResult<Response.MyBookingResponse>.Create(items, request.PageIndex, request.PageSize, totalCount));
     }

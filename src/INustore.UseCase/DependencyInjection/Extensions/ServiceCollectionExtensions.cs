@@ -9,6 +9,7 @@ using INuStore.UseCase.UseCases.V1.EventService;
 using INuStore.UseCase.UseCases.V1.FileService;
 using INuStore.UseCase.UseCases.V1.MediaManagementService;
 using INuStore.UseCase.UseCases.V1.NotificationService;
+using INuStore.UseCase.UseCases.V1.PaymentService;
 using INuStore.UseCase.UseCases.V1.PerformerService;
 using INuStore.UseCase.UseCases.V1.PermissionService;
 using INuStore.UseCase.UseCases.V1.RoleService;
@@ -48,6 +49,7 @@ public static class ServiceCollectionExtensions
                .AddScoped<IEventService, EventService>()
                .AddScoped<ITicketService, TicketService>()
                .AddScoped<IBookingService, BookingService>()
+               .AddScoped<IPaymentService, PaymentService>()
         ;
 
     public static IServiceCollection AddAppMappings(this IServiceCollection services)

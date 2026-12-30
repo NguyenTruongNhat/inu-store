@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using Amazon;
 using Amazon.S3;
 using Amazon.SimpleEmailV2;
@@ -7,11 +8,13 @@ using INuStore.Infrastructure.Caching;
 using INuStore.Infrastructure.DependencyInjection.Options;
 using INuStore.Infrastructure.Interceptors;
 using INuStore.Infrastructure.Notifications;
+using INuStore.Infrastructure.Payments;
 using INuStore.Infrastructure.Repositories;
 using INuStore.Infrastructure.Security;
 using INuStore.Infrastructure.Storage;
 using INuStore.UseCase.Abstractions.Caching;
 using INuStore.UseCase.Abstractions.Notifications;
+using INuStore.UseCase.Abstractions.Payments;
 using INuStore.UseCase.Abstractions.Repositories;
 using INuStore.UseCase.Abstractions.Security;
 using INuStore.UseCase.Abstractions.Storage;
@@ -41,6 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddRepositoryBaseConfiguration();
         services.AddInfrastructureService(configuration);
         services.AddRedisInfrastructure(configuration);
+        services.AddPaymentInfrastructure(configuration);
 
         return services;
     }
@@ -126,6 +130,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IEventRepository, EventRepository>();
         services.AddTransient<ITicketRepository, TicketRepository>();
         services.AddTransient<IBookingRepository, BookingRepository>();
+        services.AddTransient<IPaymentRepository, PaymentRepository>();
 
     }
 
@@ -197,6 +202,21 @@ public static class ServiceCollectionExtensions
             .ValidateOnStart();
     }
 
+
+    public static void AddPaymentInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<PaymentOptions>()
+            .Bind(configuration.GetSection(PaymentOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddHttpClient();
+        services.AddSingleton<IPaymentWebhookSigner, HmacPaymentWebhookSigner>();
+
+        services.AddSingleton(Channel.CreateUnbounded<FakePayment>());
+        services.AddSingleton<IPaymentGateway, FakePaymentGateway>();
+        services.AddHostedService<FakePaymentWebhookSender>();
+    }
 
     public static IServiceCollection AddNotificationWorkerInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {

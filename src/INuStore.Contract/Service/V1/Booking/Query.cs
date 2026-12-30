@@ -10,4 +10,8 @@ public static class Query
         string? Search = null,
         int PageIndex = PagedResult<Response.BookingResponse>.DefaultPageIndex,
         int PageSize = PagedResult<Response.BookingResponse>.DefaultPageSize);
+
+    public sealed record GetMyBookings(
+        int PageIndex = PagedResult<Response.MyBookingResponse>.DefaultPageIndex,
+        int PageSize = PagedResult<Response.MyBookingResponse>.DefaultPageSize);
 }

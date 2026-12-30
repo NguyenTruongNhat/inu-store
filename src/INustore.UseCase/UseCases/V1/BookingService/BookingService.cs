@@ -3,13 +3,18 @@ using INuStore.Contract.Service.V1.Booking;
 using INuStore.Domain.Entities.Ticketing;
 using INuStore.Domain.Enums;
 using INuStore.Domain.Exceptions;
+using INuStore.UseCase.Abstractions.Caching;
+using INuStore.UseCase.Abstractions.Security;
 using INuStore.UseCase.Abstractions.Services;
 using INuStore.UseCase.Abstractions.UnitOfWork;
+using INuStore.UseCase.Exceptions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace INuStore.UseCase.UseCases.V1.BookingService;
 
-public sealed class BookingService(IUnitOfWork unitOfWork) : IBookingService
+public sealed class BookingService(IUnitOfWork unitOfWork, ICurrentUser currentUser, ITicketLockService ticketLockService,
+    IOptions<TicketingOptions> ticketingOptions) : IBookingService
 {
     public async Task<Result<PagedResult<Response.BookingResponse>>> GetBookings(Query.GetBookings request, CancellationToken cancellationToken = default)
     {
@@ -71,11 +76,101 @@ public sealed class BookingService(IUnitOfWork unitOfWork) : IBookingService
         return Result.Success(PagedResult<Response.BookingResponse>.Create(items, request.PageIndex, request.PageSize, totalCount));
     }
 
+    public async Task<Result<PagedResult<Response.MyBookingResponse>>> GetMyBookings(Query.GetMyBookings request, CancellationToken cancellationToken = default)
+    {
+        var userId = GetUserId();
+        var utcNow = DateTime.UtcNow;
+        var bookings = unitOfWork.BookingRepository.FindAll(booking => booking.UserId == userId
+            && (booking.Status == BookingStatus.Confirmed
+                || booking.Status == BookingStatus.Pending && booking.ExpiresAtUtc > utcNow));
+
+        var totalCount = await bookings.CountAsync(cancellationToken);
+        var items = await bookings
+            .OrderByDescending(booking => booking.CreatedAtUtc)
+            .ThenBy(booking => booking.Id)
+            .Skip((request.PageIndex - 1) * request.PageSize)
+            .Take(request.PageSize)
+            .Select(booking => new Response.MyBookingResponse(
+                booking.Id,
+                booking.TicketId,
+                booking.Ticket.EventId,
+                booking.Ticket.Event.Name,
+                AsUtc(booking.Ticket.Event.StartsAtUtc),
+                booking.Ticket.Event.Venue.Name,
+                booking.Ticket.Seat.Row + booking.Ticket.Seat.Number.ToString(),
+                booking.Amount,
+                booking.Status.Name,
+                AsUtc(booking.ExpiresAtUtc)))
+            .ToListAsync(cancellationToken);
+
+        return Result.Success(PagedResult<Response.MyBookingResponse>.Create(items, request.PageIndex, request.PageSize, totalCount));
+    }
+
+    public async Task<Result<Response.ReserveTicketResponse>> ReserveTicket(Command.ReserveTicket request, CancellationToken cancellationToken = default)
+    {
+        var userId = GetUserId();
+        var bookingId = Guid.CreateVersion7();
+        var holdDuration = TimeSpan.FromMinutes(ticketingOptions.Value.HoldMinutes);
+
+        // Calculated before taking the lock, so the booking never outlives it.
+        var expiresAtUtc = DateTime.UtcNow.Add(holdDuration);
+
+        if (!await ticketLockService.TryAcquireAsync(request.TicketId, bookingId, holdDuration))
+        {
+            throw new TicketingException.TicketHeldException();
+        }
+
+        try
+        {
+            var price = await GetPriceOfReservableTicketAsync(request.TicketId, cancellationToken);
+
+            unitOfWork.BookingRepository.Add(new Booking
+            {
+                Id = bookingId,
+                TicketId = request.TicketId,
+                UserId = userId,
+                Amount = price,
+                ExpiresAtUtc = expiresAtUtc
+            });
+
+            // Save here, not in TransactionMiddleware, so a failed insert also releases the lock.
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            await ticketLockService.ReleaseAsync(request.TicketId, bookingId);
+            throw;
+        }
+
+        return Result.Success(new Response.ReserveTicketResponse(bookingId, expiresAtUtc));
+    }
+
+    public async Task<Result> CancelBooking(Command.CancelBooking request, CancellationToken cancellationToken = default)
+    {
+        var userId = GetUserId();
+        var booking = await unitOfWork.BookingRepository.FindByIdAsync(request.BookingId, cancellationToken);
+
+        // Return 404 for another user's booking, so its existence is not revealed.
+        if (booking is null || booking.UserId != userId)
+        {
+            throw new TicketingException.BookingNotFoundException(request.BookingId);
+        }
+
+        await CancelPendingBookingAsync(booking, cancellationToken);
+        return Result.Success();
+    }
+
     public async Task<Result> CancelBookingAsAdmin(Command.CancelBookingAsAdmin request, CancellationToken cancellationToken = default)
     {
         var booking = await unitOfWork.BookingRepository.FindByIdAsync(request.BookingId, cancellationToken)
             ?? throw new TicketingException.BookingNotFoundException(request.BookingId);
 
+        await CancelPendingBookingAsync(booking, cancellationToken);
+        return Result.Success();
+    }
+
+    private async Task CancelPendingBookingAsync(Booking booking, CancellationToken cancellationToken)
+    {
         if (booking.Status != BookingStatus.Pending)
         {
             throw new TicketingException.BookingNotPendingException();
@@ -92,8 +187,33 @@ public sealed class BookingService(IUnitOfWork unitOfWork) : IBookingService
         }
 
         booking.Status = BookingStatus.Cancelled;
-        return Result.Success();
+
+        // Save first: if someone else changed the booking, the conflict is thrown before the lock is released.
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await ticketLockService.ReleaseAsync(booking.TicketId, booking.Id);
     }
+
+    private async Task<decimal> GetPriceOfReservableTicketAsync(int ticketId, CancellationToken cancellationToken)
+    {
+        var ticket = await unitOfWork.TicketRepository.FindAll(ticket => ticket.Id == ticketId)
+            .Select(ticket => new { ticket.Price, ticket.Status, ticket.Event.StartsAtUtc })
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new TicketingException.TicketNotFoundException(ticketId);
+
+        if (ticket.Status == TicketStatus.Booked)
+        {
+            throw new TicketingException.TicketSoldException();
+        }
+
+        if (ticket.StartsAtUtc <= DateTime.UtcNow)
+        {
+            throw new TicketingException.EventAlreadyStartedException();
+        }
+
+        return ticket.Price;
+    }
+
+    private int GetUserId() => currentUser.UserId ?? throw new InvalidTokenException();
 
     private static IQueryable<Booking> FilterByStatus(IQueryable<Booking> bookings, string? status, DateTime utcNow)
     {

@@ -208,5 +208,23 @@ GET {{baseUrl}}/api/v1/Event/SearchEvents?term=night&city=Da%20Nang&category=Mus
 ### Get an event with its venue and performer (public, cached for 5 minutes)
 GET {{baseUrl}}/api/v1/Event/GetEventById?eventId=4
 
-### Get the seat map of an event (public): status is Available or Sold
+### Get the seat map of an event (public): status is Available, Held or Sold
 GET {{baseUrl}}/api/v1/Event/GetSeatMap?eventId=4
+
+### Hold a ticket (signed-in user)
+POST {{baseUrl}}/api/v1/Booking/ReserveTicket
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "ticketId": 1 }
+
+### List my active holds and bought tickets (signed-in user)
+GET {{baseUrl}}/api/v1/Booking/GetMyBookings?pageIndex=1&pageSize=10
+Authorization: Bearer {{accessToken}}
+
+### Cancel my pending booking (signed-in user)
+POST {{baseUrl}}/api/v1/Booking/CancelBooking
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "bookingId": "00000000-0000-0000-0000-000000000001" }

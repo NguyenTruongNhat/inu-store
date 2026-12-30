@@ -16,12 +16,15 @@ using INuStore.UseCase.Abstractions.Repositories;
 using INuStore.UseCase.Abstractions.Security;
 using INuStore.UseCase.Abstractions.Storage;
 using INuStore.UseCase.Abstractions.UnitOfWork;
+using INuStore.UseCase.UseCases.V1.BookingService;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using StackExchange.Redis;
 
 
 
@@ -169,11 +172,29 @@ public static class ServiceCollectionExtensions
 
     public static void AddRedisInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddStackExchangeRedisCache(redisOptions =>
+        services.AddSingleton<IConnectionMultiplexer>(_ =>
         {
-            var connectionString = configuration.GetConnectionString("Redis");
-            redisOptions.Configuration = connectionString;
+            var connectionString = configuration.GetConnectionString("Redis")
+                ?? throw new InvalidOperationException("The Redis connection string is missing.");
+
+            // Keep retrying in the background when Redis is not available at startup.
+            var options = ConfigurationOptions.Parse(connectionString);
+            options.AbortOnConnectFail = false;
+            return ConnectionMultiplexer.Connect(options);
         });
+
+        // The cache and the ticket locks share one connection.
+        services.AddStackExchangeRedisCache(_ => { });
+        services.AddOptions<RedisCacheOptions>()
+            .Configure<IConnectionMultiplexer>((options, connection) =>
+                options.ConnectionMultiplexerFactory = () => Task.FromResult(connection));
+
+        services.AddSingleton<ITicketLockService, RedisTicketLockService>();
+
+        services.AddOptions<TicketingOptions>()
+            .Bind(configuration.GetSection(TicketingOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
     }
 
 

@@ -10,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace INuStore.UseCase.UseCases.V1.EventService;
 
-public sealed class EventService(IUnitOfWork unitOfWork, ICacheService cacheService) : IEventService
+public sealed class EventService(IUnitOfWork unitOfWork, ICacheService cacheService, ITicketLockService ticketLockService)
+    : IEventService
 {
     private static readonly TimeSpan DetailCacheDuration = TimeSpan.FromMinutes(5);
 
@@ -123,12 +124,22 @@ public sealed class EventService(IUnitOfWork unitOfWork, ICacheService cacheServ
             throw new TicketingException.EventNotFoundException(request.EventId);
         }
 
-        var seats = await unitOfWork.TicketRepository.FindAll(ticket => ticket.EventId == request.EventId)
+        var tickets = await unitOfWork.TicketRepository.FindAll(ticket => ticket.EventId == request.EventId)
             .OrderBy(ticket => ticket.Seat.Row)
             .ThenBy(ticket => ticket.Seat.Number)
-            .Select(ticket => new Response.SeatMapSeat(ticket.Id, ticket.Seat.Row, ticket.Seat.Number, ticket.Price,
-                SeatMapStatus.Get(ticket.Status)))
+            .Select(ticket => new { ticket.Id, ticket.Seat.Row, ticket.Seat.Number, ticket.Price, ticket.Status })
             .ToListAsync(cancellationToken);
+
+        var availableTicketIds = tickets
+            .Where(ticket => ticket.Status == TicketStatus.Available)
+            .Select(ticket => ticket.Id)
+            .ToList();
+        var heldTicketIds = await ticketLockService.GetHeldTicketIdsAsync(availableTicketIds);
+
+        var seats = tickets
+            .Select(ticket => new Response.SeatMapSeat(ticket.Id, ticket.Row, ticket.Number, ticket.Price,
+                SeatMapStatus.Get(ticket.Status, heldTicketIds.Contains(ticket.Id))))
+            .ToList();
 
         return Result.Success(new Response.GetSeatMapResponse(request.EventId, seats));
     }

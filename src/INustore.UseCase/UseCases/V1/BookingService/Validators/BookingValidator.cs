@@ -26,3 +26,30 @@ public sealed class CancelBookingAsAdminValidator : AbstractValidator<Command.Ca
         RuleFor(request => request.BookingId).NotEmpty();
     }
 }
+
+public sealed class ReserveTicketValidator : AbstractValidator<Command.ReserveTicket>
+{
+    public ReserveTicketValidator()
+    {
+        RuleFor(request => request.TicketId).GreaterThan(0);
+    }
+}
+
+public sealed class CancelBookingValidator : AbstractValidator<Command.CancelBooking>
+{
+    public CancelBookingValidator()
+    {
+        RuleFor(request => request.BookingId).NotEmpty();
+    }
+}
+
+public sealed class GetMyBookingsValidator : AbstractValidator<Query.GetMyBookings>
+{
+    private const int MaxPageSize = PagedResult<Response.MyBookingResponse>.UpperPageSize;
+
+    public GetMyBookingsValidator()
+    {
+        RuleFor(request => request.PageIndex).InclusiveBetween(1, int.MaxValue / MaxPageSize);
+        RuleFor(request => request.PageSize).InclusiveBetween(1, MaxPageSize);
+    }
+}

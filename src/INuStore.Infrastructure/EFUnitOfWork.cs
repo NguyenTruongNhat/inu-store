@@ -17,10 +17,19 @@ public class EFUnitOfWork : IUnitOfWork
     public INotificationRepository NotificationRepository { get; }
     public IApplicationParameterRepository ApplicationParameterRepository { get; }
     public IStoredFileRepository StoredFileRepository { get; }
+    public IVenueRepository VenueRepository { get; }
+    public IPerformerRepository PerformerRepository { get; }
+    public IEventRepository EventRepository { get; }
+    public ITicketRepository TicketRepository { get; }
+    public IBookingRepository BookingRepository { get; }
+    public IPaymentRepository PaymentRepository { get; }
 
     public EFUnitOfWork(ApplicationDbContext context, IUserRepository userRepository, IRoleRepository roleRepository,
         IPermissionRepository permissionRepository, INotificationRepository notificationRepository,
-        IApplicationParameterRepository applicationParameterRepository, IStoredFileRepository storedFileRepository)
+        IApplicationParameterRepository applicationParameterRepository, IStoredFileRepository storedFileRepository,
+        IVenueRepository venueRepository, IPerformerRepository performerRepository, IEventRepository eventRepository,
+        ITicketRepository ticketRepository, IBookingRepository bookingRepository,
+        IPaymentRepository paymentRepository)
     {
         _context = context;
         UserRepository = userRepository;
@@ -29,6 +38,12 @@ public class EFUnitOfWork : IUnitOfWork
         NotificationRepository = notificationRepository;
         ApplicationParameterRepository = applicationParameterRepository;
         StoredFileRepository = storedFileRepository;
+        VenueRepository = venueRepository;
+        PerformerRepository = performerRepository;
+        EventRepository = eventRepository;
+        TicketRepository = ticketRepository;
+        BookingRepository = bookingRepository;
+        PaymentRepository = paymentRepository;
     }
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)

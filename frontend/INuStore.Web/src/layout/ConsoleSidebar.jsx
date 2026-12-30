@@ -1,13 +1,17 @@
 import {
   Bell,
+  CalendarDays,
   FileSpreadsheet,
   FolderOpen,
   KeyRound,
   LayoutDashboard,
+  MapPin,
   Package,
+  ReceiptText,
   Shield,
   SlidersHorizontal,
   Ticket,
+  Tickets,
   Users,
 } from "lucide-react";
 import { useSidebar } from "@/hooks/use-sidebar";
@@ -29,6 +33,16 @@ const groups = [
     items: [
       { path: "/", title: "Overview", icon: LayoutDashboard },
       { path: "/ticketmaster", title: "TicketMaster", icon: Ticket },
+    ],
+  },
+  {
+    title: "Ticketing",
+    adminOnly: true,
+    items: [
+      { path: "/ticketing/venues", title: "Venues", icon: MapPin },
+      { path: "/ticketing/events", title: "Events", icon: CalendarDays },
+      { path: "/ticketing/tickets", title: "Tickets", icon: Tickets },
+      { path: "/ticketing/bookings", title: "Bookings", icon: ReceiptText },
     ],
   },
   {
@@ -69,6 +83,7 @@ const groups = [
 export default function ConsoleSidebar() {
   const { setOpenMobile } = useSidebar();
   const isAdmin = useAuthStore(selectIsAdmin);
+  const visibleGroups = groups.filter(({ adminOnly }) => !adminOnly || isAdmin);
   return (
     <Sidebar>
       <SidebarHeader className="px-4 py-4">
@@ -85,7 +100,7 @@ export default function ConsoleSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <nav aria-label="Console navigation">
-          {groups.map(({ title, items }) => (
+          {visibleGroups.map(({ title, items }) => (
             <SidebarGroup key={title ?? "overview"}>
               {title && <SidebarGroupLabel>{title}</SidebarGroupLabel>}
               <SidebarMenu>

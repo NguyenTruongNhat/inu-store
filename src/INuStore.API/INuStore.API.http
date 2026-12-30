@@ -113,3 +113,126 @@ Content-Type: application/json
   "notificationId": "{{notificationId}}",
   "body": "<p>Welcome to INuStore!</p>"
 }
+
+
+### Create a venue with 4 rows of 8 seats (Admin)
+POST {{baseUrl}}/api/v1/Venue/CreateVenue
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "Test Hall", "city": "Da Nang", "address": "1 Bach Dang", "rowCount": 4, "seatsPerRow": 8 }
+
+### List venues (Admin)
+GET {{baseUrl}}/api/v1/Venue/GetAllVenues
+Authorization: Bearer {{accessToken}}
+
+### Create a performer (Admin)
+POST {{baseUrl}}/api/v1/Performer/CreatePerformer
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "Test Band", "description": "Demo performer" }
+
+### List performers (Admin)
+GET {{baseUrl}}/api/v1/Performer/GetAllPerformers
+Authorization: Bearer {{accessToken}}
+
+### Create an event (Admin): use ids from the two lists above
+POST {{baseUrl}}/api/v1/Event/CreateEvent
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "venueId": 3, "performerId": 7, "name": "Test Night", "description": null, "category": "Music", "startsAtUtc": "2027-06-01T12:00:00Z", "price": 500000 }
+
+### Get a venue and its seats (Admin)
+GET {{baseUrl}}/api/v1/Venue/GetVenueById?venueId=3
+Authorization: Bearer {{accessToken}}
+
+### Update a venue (Admin): seats do not change
+PUT {{baseUrl}}/api/v1/Venue/UpdateVenue
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "venueId": 3, "name": "Test Hall", "city": "Da Nang", "address": "2 Bach Dang" }
+
+### Delete a venue without events (Admin)
+DELETE {{baseUrl}}/api/v1/Venue/DeleteVenue
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "venueId": 3 }
+
+### List events (Admin)
+GET {{baseUrl}}/api/v1/Event/GetAllEvents
+Authorization: Bearer {{accessToken}}
+
+### Update an event (Admin): venue and prices do not change
+PUT {{baseUrl}}/api/v1/Event/UpdateEvent
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "eventId": 4, "performerId": 7, "name": "Test Night", "description": null, "category": "Comedy", "startsAtUtc": "2027-06-02T12:00:00Z" }
+
+### Delete an event without bookings (Admin)
+DELETE {{baseUrl}}/api/v1/Event/DeleteEvent
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "eventId": 4 }
+
+### List tickets (Admin): status is Available, Held or Booked
+GET {{baseUrl}}/api/v1/Ticket/GetTickets?eventId=4&status=Available&seat=A5&pageIndex=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### Change the price of an available ticket (Admin)
+PUT {{baseUrl}}/api/v1/Ticket/UpdateTicketPrice
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "ticketId": 51, "price": 550000 }
+
+### List bookings (Admin): status is Pending, Confirmed, Cancelled or Expired
+GET {{baseUrl}}/api/v1/Booking/GetBookings?status=Pending&search=admin&pageIndex=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### Cancel a pending booking (Admin)
+PUT {{baseUrl}}/api/v1/Booking/CancelBookingAsAdmin
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "bookingId": "00000000-0000-0000-0000-000000000001" }
+
+### Search upcoming events (public): every filter is optional, from and to are UTC
+GET {{baseUrl}}/api/v1/Event/SearchEvents?term=night&city=Da%20Nang&category=Music&from=2027-01-01T00:00:00Z&to=2028-01-01T00:00:00Z&pageIndex=1&pageSize=10
+
+### Get an event with its venue and performer (public, cached for 5 minutes)
+GET {{baseUrl}}/api/v1/Event/GetEventById?eventId=4
+
+### Get the seat map of an event (public): status is Available, Held or Sold
+GET {{baseUrl}}/api/v1/Event/GetSeatMap?eventId=4
+
+### Hold a ticket (signed-in user)
+POST {{baseUrl}}/api/v1/Booking/ReserveTicket
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "ticketId": 1 }
+
+### List my active holds and bought tickets (signed-in user)
+GET {{baseUrl}}/api/v1/Booking/GetMyBookings?pageIndex=1&pageSize=10
+Authorization: Bearer {{accessToken}}
+
+### Cancel my pending booking (signed-in user)
+POST {{baseUrl}}/api/v1/Booking/CancelBooking
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "bookingId": "00000000-0000-0000-0000-000000000001" }
+
+### Pay for my booking (signed-in user): tok_success pays, any other token is declined
+# The result arrives about 2 seconds later. Read paymentStatus in GetMyBookings.
+POST {{baseUrl}}/api/v1/Booking/PayBooking
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "bookingId": "00000000-0000-0000-0000-000000000001", "paymentToken": "tok_success" }

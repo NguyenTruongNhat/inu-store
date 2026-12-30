@@ -37,8 +37,31 @@ Mở địa chỉ Vite in ra terminal, mặc định là [http://localhost:5173]
 | `/permissions`                | Admin lọc, xem chi tiết và tạo/sửa/xóa permission qua API.                            |
 | `/parameters`                 | Admin tìm theo key, tạo parameter và sửa value qua API.                          |
 | `/files`                      | Direct, Presigned, Multipart Upload và tải file theo ID. |
+| `/ticketmaster`               | Tìm sự kiện theo tên hoặc nghệ sĩ, lọc thể loại qua API. |
+| `/ticketmaster/events/:eventId` | Xem sơ đồ ghế, tự cập nhật mỗi 4 giây, và giữ ghế qua API. |
+| `/ticketmaster/events/:eventId/checkout/:bookingId` | Thanh toán bằng thẻ thử hoặc nhả ghế qua API. |
+| `/ticketmaster/bookings`      | Xem ghế đang giữ, vé đã mua và đơn cần hoàn tiền qua API. |
+| `/ticketing/venues`           | Admin tìm và tạo venue qua API. |
+| `/ticketing/venues/:venueId`  | Admin xem chi tiết và sơ đồ ghế, sửa và xóa venue qua API. |
+| `/ticketing/events`           | Admin xem, tạo, sửa và xóa event qua API. |
+| `/ticketing/tickets`          | Admin lọc vé và đổi giá vé còn trống qua API. |
+| `/ticketing/bookings`         | Admin lọc, xem chi tiết và hủy booking đang chờ qua API. |
 
 Users, Roles, Permissions và Parameters quản lý dữ liệu API bằng TanStack Query và dùng phiên đăng nhập hiện tại. Users lưu chế độ hiển thị và phân trang trong URL.
+
+Các trang `/ticketing/*` yêu cầu Admin và gọi API dưới `/api/v1`:
+
+- Venues: `GetAllVenues`, `GetVenueById`, `CreateVenue`, `UpdateVenue`, `DeleteVenue` trong `Venue`. Không xóa được venue còn event.
+- Events: `GetAllEvents`, `CreateEvent`, `UpdateEvent`, `DeleteEvent` trong `Event` và `GetAllPerformers` trong `Performer`. Không xóa được event đã có booking.
+- Tickets: `GetTickets`, `UpdateTicketPrice` trong `Ticket`. Trạng thái `Held` được tính từ booking `Pending` còn hạn; chỉ đổi được giá vé `Available`.
+- Bookings: `GetBookings`, `CancelBookingAsAdmin` trong `Booking`. `Expired` là booking `Pending` đã quá hạn. Không hủy được khi thanh toán đang xử lý.
+
+Các trang `/ticketmaster` dành cho mọi tài khoản đã đăng nhập:
+
+- Danh sách và sơ đồ ghế: `SearchEvents`, `GetEventById`, `GetSeatMap` trong `Event`. Giữ ghế gọi `ReserveTicket` trong `Booking`.
+- Checkout: `GetMyBookings`, `PayBooking`, `CancelBooking` trong `Booking`. Sau khi trả tiền, trang gọi lại `GetMyBookings` mỗi 1,5 giây tới khi có kết quả.
+- Cổng thanh toán là giả lập: `tok_success` thành công, `tok_fail` bị từ chối.
+- API chưa có endpoint đọc một booking, nên các trang chỉ thấy 100 booking mới nhất của tài khoản.
 
 Trong **Import & Export → Users**, Export gọi `GET /api/v1/User/GetAllUsers` bằng phiên Admin và tạo CSV hoặc Excel (.xlsx) theo bộ lọc và phạm vi đã chọn. Reports dùng dữ liệu demo.
 

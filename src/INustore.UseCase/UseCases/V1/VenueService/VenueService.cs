@@ -4,13 +4,15 @@ using INuStore.Contract.Abstractions.Share;
 using INuStore.Contract.Service.V1.Venue;
 using INuStore.Domain.Entities.Ticketing;
 using INuStore.Domain.Exceptions;
+using INuStore.UseCase.Abstractions.Caching;
 using INuStore.UseCase.Abstractions.Services;
 using INuStore.UseCase.Abstractions.UnitOfWork;
+using INuStore.UseCase.UseCases.V1.EventService;
 using Microsoft.EntityFrameworkCore;
 
 namespace INuStore.UseCase.UseCases.V1.VenueService;
 
-public sealed class VenueService(IUnitOfWork unitOfWork, IMapper mapper) : IVenueService
+public sealed class VenueService(IUnitOfWork unitOfWork, IMapper mapper, ICacheService cacheService) : IVenueService
 {
     public async Task<Result<Response.GetAllVenuesResponse>> GetAllVenues(CancellationToken cancellationToken = default)
     {
@@ -55,6 +57,8 @@ public sealed class VenueService(IUnitOfWork unitOfWork, IMapper mapper) : IVenu
         venue.Name = request.Name.Trim();
         venue.City = request.City.Trim();
         venue.Address = request.Address.Trim();
+
+        await RemoveCachedEventsAsync(venue.Id, cancellationToken);
         return Result.Success();
     }
 
@@ -76,6 +80,19 @@ public sealed class VenueService(IUnitOfWork unitOfWork, IMapper mapper) : IVenu
         unitOfWork.VenueRepository.RemoveSeats(venue.Seats);
         unitOfWork.VenueRepository.Remove(venue);
         return Result.Success();
+    }
+
+    // Cached event details include the venue's name, city and address.
+    private async Task RemoveCachedEventsAsync(int venueId, CancellationToken cancellationToken)
+    {
+        var eventIds = await unitOfWork.EventRepository.FindAll(@event => @event.VenueId == venueId)
+            .Select(@event => @event.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var eventId in eventIds)
+        {
+            await cacheService.RemoveAsync(EventCacheKeys.GetDetailKey(eventId), cancellationToken);
+        }
     }
 
     private static List<Seat> CreateSeats(int rowCount, int seatsPerRow)

@@ -201,3 +201,12 @@ Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 { "bookingId": "00000000-0000-0000-0000-000000000001" }
+
+### Search upcoming events (public): every filter is optional, from and to are UTC
+GET {{baseUrl}}/api/v1/Event/SearchEvents?term=night&city=Da%20Nang&category=Music&from=2027-01-01T00:00:00Z&to=2028-01-01T00:00:00Z&pageIndex=1&pageSize=10
+
+### Get an event with its venue and performer (public, cached for 5 minutes)
+GET {{baseUrl}}/api/v1/Event/GetEventById?eventId=4
+
+### Get the seat map of an event (public): status is Available or Sold
+GET {{baseUrl}}/api/v1/Event/GetSeatMap?eventId=4

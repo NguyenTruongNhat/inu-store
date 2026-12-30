@@ -62,8 +62,8 @@ export default function VenueEditor({ venue, onClose, onSave, returnFocus }) {
           </FormField>
           {venue ? (
             <p className="text-sm text-muted-foreground">
-              {venue.rowCount} rows × {venue.seatsPerRow} seats. The seat layout
-              cannot be changed after creation.
+              {venue.seatCount} seats. The seat layout cannot be changed after
+              creation.
             </p>
           ) : (
             <>

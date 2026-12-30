@@ -35,6 +35,18 @@ public static class TicketingException
     public sealed class PaymentAttemptsExceededException()
         : ConflictException("The booking has reached the maximum number of payment attempts.");
 
+    public sealed class VenueHasEventsException()
+        : ConflictException("This venue still has events. Delete its events first.");
+
+    public sealed class EventHasBookingsException()
+        : ConflictException("This event has bookings and cannot be deleted.");
+
+    public sealed class TicketPriceLockedException()
+        : ConflictException("This ticket is held or booked, so its price is locked.");
+
+    public sealed class EventStartInPastException()
+        : BadRequestException("The start time must be in the future.");
+
     public sealed class EventAlreadyStartedException()
         : BadRequestException("The event has already started.");
 }

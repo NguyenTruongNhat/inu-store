@@ -30,7 +30,7 @@ import {
   ticketingKeys,
   updateEvent,
 } from "./api.js";
-import { formatDate, sampleDataNote } from "./display.js";
+import { formatDate } from "./display.js";
 import EventEditor from "./EventEditor.jsx";
 import { eventCategories } from "./eventSchema.js";
 import {
@@ -159,7 +159,7 @@ export default function EventsPage() {
     <>
       <PageHeading
         title="Events"
-        description={"Schedule events and create tickets. " + sampleDataNote}
+        description="Schedule events and create tickets."
         action={
           <CreateButton onClick={() => setPanel({ mode: "edit" })}>
             Create event

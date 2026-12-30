@@ -1,0 +1,7 @@
+namespace INuStore.Contract.Service.V1.Booking;
+
+public static class Response
+{
+    public sealed record BookingResponse(Guid Id, string UserName, int EventId, string EventName, string Seat,
+        decimal Amount, string Status, DateTime? CreatedAtUtc, DateTime ExpiresAtUtc);
+}

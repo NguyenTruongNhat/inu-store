@@ -23,7 +23,7 @@ import {
   ticketingKeys,
   updateTicketPrice,
 } from "./api.js";
-import { formatPrice, sampleDataNote } from "./display.js";
+import { formatPrice } from "./display.js";
 import {
   FilterSelect,
   Pager,
@@ -97,7 +97,7 @@ export default function TicketsPage() {
   };
   const list = useQuery({
     queryKey: [...keys, "tickets", filters],
-    queryFn: () => getTickets(filters),
+    queryFn: ({ signal }) => getTickets(filters, { signal }),
     placeholderData: keepPreviousData,
     // Held seats become available again when their booking expires.
     staleTime: 0,
@@ -121,9 +121,7 @@ export default function TicketsPage() {
     <>
       <PageHeading
         title="Tickets"
-        description={
-          "Check seat availability and change prices. " + sampleDataNote
-        }
+        description="Check seat availability and change prices."
       />
       <Card className="min-w-0">
         <CardContent className="flex flex-col gap-4">

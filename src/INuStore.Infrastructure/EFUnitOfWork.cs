@@ -20,11 +20,14 @@ public class EFUnitOfWork : IUnitOfWork
     public IVenueRepository VenueRepository { get; }
     public IPerformerRepository PerformerRepository { get; }
     public IEventRepository EventRepository { get; }
+    public ITicketRepository TicketRepository { get; }
+    public IBookingRepository BookingRepository { get; }
 
     public EFUnitOfWork(ApplicationDbContext context, IUserRepository userRepository, IRoleRepository roleRepository,
         IPermissionRepository permissionRepository, INotificationRepository notificationRepository,
         IApplicationParameterRepository applicationParameterRepository, IStoredFileRepository storedFileRepository,
-        IVenueRepository venueRepository, IPerformerRepository performerRepository, IEventRepository eventRepository)
+        IVenueRepository venueRepository, IPerformerRepository performerRepository, IEventRepository eventRepository,
+        ITicketRepository ticketRepository, IBookingRepository bookingRepository)
     {
         _context = context;
         UserRepository = userRepository;
@@ -36,6 +39,8 @@ public class EFUnitOfWork : IUnitOfWork
         VenueRepository = venueRepository;
         PerformerRepository = performerRepository;
         EventRepository = eventRepository;
+        TicketRepository = ticketRepository;
+        BookingRepository = bookingRepository;
     }
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)

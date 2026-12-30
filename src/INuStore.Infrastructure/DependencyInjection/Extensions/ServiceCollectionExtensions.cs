@@ -121,6 +121,8 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IVenueRepository, VenueRepository>();
         services.AddTransient<IPerformerRepository, PerformerRepository>();
         services.AddTransient<IEventRepository, EventRepository>();
+        services.AddTransient<ITicketRepository, TicketRepository>();
+        services.AddTransient<IBookingRepository, BookingRepository>();
 
     }
 

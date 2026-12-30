@@ -143,3 +143,61 @@ Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 { "venueId": 3, "performerId": 7, "name": "Test Night", "description": null, "category": "Music", "startsAtUtc": "2027-06-01T12:00:00Z", "price": 500000 }
+
+### Get a venue and its seats (Admin)
+GET {{baseUrl}}/api/v1/Venue/GetVenueById?venueId=3
+Authorization: Bearer {{accessToken}}
+
+### Update a venue (Admin): seats do not change
+PUT {{baseUrl}}/api/v1/Venue/UpdateVenue
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "venueId": 3, "name": "Test Hall", "city": "Da Nang", "address": "2 Bach Dang" }
+
+### Delete a venue without events (Admin)
+DELETE {{baseUrl}}/api/v1/Venue/DeleteVenue
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "venueId": 3 }
+
+### List events (Admin)
+GET {{baseUrl}}/api/v1/Event/GetAllEvents
+Authorization: Bearer {{accessToken}}
+
+### Update an event (Admin): venue and prices do not change
+PUT {{baseUrl}}/api/v1/Event/UpdateEvent
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "eventId": 4, "performerId": 7, "name": "Test Night", "description": null, "category": "Comedy", "startsAtUtc": "2027-06-02T12:00:00Z" }
+
+### Delete an event without bookings (Admin)
+DELETE {{baseUrl}}/api/v1/Event/DeleteEvent
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "eventId": 4 }
+
+### List tickets (Admin): status is Available, Held or Booked
+GET {{baseUrl}}/api/v1/Ticket/GetTickets?eventId=4&status=Available&seat=A5&pageIndex=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### Change the price of an available ticket (Admin)
+PUT {{baseUrl}}/api/v1/Ticket/UpdateTicketPrice
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "ticketId": 51, "price": 550000 }
+
+### List bookings (Admin): status is Pending, Confirmed, Cancelled or Expired
+GET {{baseUrl}}/api/v1/Booking/GetBookings?status=Pending&search=admin&pageIndex=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### Cancel a pending booking (Admin)
+PUT {{baseUrl}}/api/v1/Booking/CancelBookingAsAdmin
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "bookingId": "00000000-0000-0000-0000-000000000001" }

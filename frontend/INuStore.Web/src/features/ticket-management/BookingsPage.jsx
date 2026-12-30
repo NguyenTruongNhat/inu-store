@@ -26,7 +26,7 @@ import {
   ticketingError,
   ticketingKeys,
 } from "./api.js";
-import { formatDate, formatPrice, sampleDataNote } from "./display.js";
+import { formatDate, formatPrice } from "./display.js";
 import {
   DetailList,
   FilterSelect,
@@ -107,7 +107,7 @@ export default function BookingsPage() {
   };
   const list = useQuery({
     queryKey: [...keys, "bookings", filters],
-    queryFn: () => getBookings(filters),
+    queryFn: ({ signal }) => getBookings(filters, { signal }),
     placeholderData: keepPreviousData,
     // Pending bookings expire on their own.
     staleTime: 0,
@@ -139,9 +139,7 @@ export default function BookingsPage() {
     <>
       <PageHeading
         title="Bookings"
-        description={
-          "Review bookings and cancel pending ones. " + sampleDataNote
-        }
+        description="Review bookings and cancel pending ones."
       />
       <Card className="min-w-0">
         <CardContent className="flex flex-col gap-4">
@@ -206,7 +204,10 @@ export default function BookingsPage() {
               ["Event", booking.eventName],
               ["Seat", booking.seat],
               ["Amount", formatPrice(booking.amount)],
-              ["Created at", formatDate(booking.createdAtUtc)],
+              [
+                "Created at",
+                booking.createdAtUtc ? formatDate(booking.createdAtUtc) : "—",
+              ],
               ["Hold expiry", formatDate(booking.expiresAtUtc)],
             ]}
           />

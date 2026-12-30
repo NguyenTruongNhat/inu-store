@@ -14,7 +14,6 @@ import {
   ticketingKeys,
   updateVenue,
 } from "./api.js";
-import { sampleDataNote } from "./display.js";
 import { DetailList, QueryState } from "./ListControls.jsx";
 import VenueEditor from "./VenueEditor.jsx";
 import VenueSeatMap from "./VenueSeatMap.jsx";
@@ -34,7 +33,7 @@ export default function VenueDetailPage() {
   const listUrl = listPath + (location.state?.listSearch ?? "");
   const detail = useQuery({
     queryKey: [...keys, "venue", venueId],
-    queryFn: () => getVenueById(venueId),
+    queryFn: ({ signal }) => getVenueById(venueId, { signal }),
     retry: false,
   });
   const removal = useMutation({
@@ -47,6 +46,7 @@ export default function VenueDetailPage() {
     },
   });
   const venue = detail.data;
+  const rowCount = new Set(venue?.seats.map(({ row }) => row)).size;
 
   async function save(values) {
     await updateVenue(venueId, values);
@@ -59,7 +59,7 @@ export default function VenueDetailPage() {
     <>
       <PageHeading
         title={venue?.name ?? "Venue details"}
-        description={sampleDataNote}
+        description="Review the venue and its seats."
         action={
           venue && (
             <div className="flex flex-wrap gap-2">
@@ -102,7 +102,7 @@ export default function VenueDetailPage() {
                     ["Address", venue.address],
                     [
                       "Seats",
-                      `${venue.seatCount} (${venue.rowCount} rows × ${venue.seatsPerRow} seats)`,
+                      `${venue.seatCount} in ${rowCount} ${rowCount === 1 ? "row" : "rows"}`,
                     ],
                   ]}
                 />

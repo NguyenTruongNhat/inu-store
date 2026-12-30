@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/table";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
 import { createVenue, getVenues, ticketingKeys } from "./api.js";
-import { sampleDataNote } from "./display.js";
 import { QueryState, SearchForm } from "./ListControls.jsx";
 import { useListParams } from "./useListParams.js";
 import VenueEditor from "./VenueEditor.jsx";
@@ -91,7 +90,7 @@ export default function VenuesPage() {
     <>
       <PageHeading
         title="Venues"
-        description={"Manage venues and their seats. " + sampleDataNote}
+        description="Manage venues and their seats."
         action={
           <CreateButton onClick={() => setCreating(true)}>
             Create venue

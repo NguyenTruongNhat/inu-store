@@ -1,9 +1,12 @@
 using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using INuStore.Contract.Abstractions.Share;
 using INuStore.Contract.Service.V1.Venue;
 using INuStore.Domain.Entities.Ticketing;
+using INuStore.Domain.Exceptions;
 using INuStore.UseCase.Abstractions.Services;
 using INuStore.UseCase.Abstractions.UnitOfWork;
+using Microsoft.EntityFrameworkCore;
 
 namespace INuStore.UseCase.UseCases.V1.VenueService;
 
@@ -11,9 +14,22 @@ public sealed class VenueService(IUnitOfWork unitOfWork, IMapper mapper) : IVenu
 {
     public async Task<Result<Response.GetAllVenuesResponse>> GetAllVenues(CancellationToken cancellationToken = default)
     {
-        var venues = await unitOfWork.VenueRepository.GetAllAsync(cancellationToken);
-        var venueResponses = mapper.Map<List<Response.VenueResponse>>(venues);
-        return Result.Success(new Response.GetAllVenuesResponse(venueResponses));
+        var venues = await unitOfWork.VenueRepository.FindAll()
+            .OrderBy(venue => venue.Name)
+            .ProjectTo<Response.VenueResponse>(mapper.ConfigurationProvider)
+            .ToListAsync(cancellationToken);
+
+        return Result.Success(new Response.GetAllVenuesResponse(venues));
+    }
+
+    public async Task<Result<Response.GetVenueByIdResponse>> GetVenueById(Query.GetVenueById request, CancellationToken cancellationToken = default)
+    {
+        var venue = await unitOfWork.VenueRepository.FindAll(venue => venue.Id == request.VenueId)
+            .ProjectTo<Response.VenueDetail>(mapper.ConfigurationProvider)
+            .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new TicketingException.VenueNotFoundException(request.VenueId);
+
+        return Result.Success(new Response.GetVenueByIdResponse(venue));
     }
 
     public Task<Result> CreateVenue(Command.CreateVenue request, CancellationToken cancellationToken = default)
@@ -29,6 +45,37 @@ public sealed class VenueService(IUnitOfWork unitOfWork, IMapper mapper) : IVenu
         // TransactionMiddleware saves and commits after the request succeeds.
         unitOfWork.VenueRepository.Add(venue);
         return Task.FromResult(Result.Success());
+    }
+
+    public async Task<Result> UpdateVenue(Command.UpdateVenue request, CancellationToken cancellationToken = default)
+    {
+        var venue = await unitOfWork.VenueRepository.FindByIdAsync(request.VenueId, cancellationToken)
+            ?? throw new TicketingException.VenueNotFoundException(request.VenueId);
+
+        venue.Name = request.Name.Trim();
+        venue.City = request.City.Trim();
+        venue.Address = request.Address.Trim();
+        return Result.Success();
+    }
+
+    public async Task<Result> DeleteVenue(Command.DeleteVenue request, CancellationToken cancellationToken = default)
+    {
+        var venue = await unitOfWork.VenueRepository
+            .FindByIdAsync(request.VenueId, cancellationToken, venue => venue.Seats)
+            ?? throw new TicketingException.VenueNotFoundException(request.VenueId);
+
+        var hasEvents = await unitOfWork.EventRepository
+            .FindAll(@event => @event.VenueId == venue.Id)
+            .AnyAsync(cancellationToken);
+        if (hasEvents)
+        {
+            throw new TicketingException.VenueHasEventsException();
+        }
+
+        // The foreign key does not cascade, so the seats are removed explicitly.
+        unitOfWork.VenueRepository.RemoveSeats(venue.Seats);
+        unitOfWork.VenueRepository.Remove(venue);
+        return Result.Success();
     }
 
     private static List<Seat> CreateSeats(int rowCount, int seatsPerRow)

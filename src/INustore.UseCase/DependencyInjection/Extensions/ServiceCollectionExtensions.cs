@@ -4,6 +4,7 @@ using INuStore.UseCase.Abstractions.Services;
 using INuStore.UseCase.EmailTemplates;
 using INuStore.UseCase.UseCases.V1.ApplicationParameterService;
 using INuStore.UseCase.UseCases.V1.AuthService;
+using INuStore.UseCase.UseCases.V1.BookingService;
 using INuStore.UseCase.UseCases.V1.EventService;
 using INuStore.UseCase.UseCases.V1.FileService;
 using INuStore.UseCase.UseCases.V1.MediaManagementService;
@@ -11,6 +12,7 @@ using INuStore.UseCase.UseCases.V1.NotificationService;
 using INuStore.UseCase.UseCases.V1.PerformerService;
 using INuStore.UseCase.UseCases.V1.PermissionService;
 using INuStore.UseCase.UseCases.V1.RoleService;
+using INuStore.UseCase.UseCases.V1.TicketService;
 using INuStore.UseCase.UseCases.V1.UserService;
 using INuStore.UseCase.UseCases.V1.VenueService;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +46,8 @@ public static class ServiceCollectionExtensions
                .AddScoped<IVenueService, VenueService>()
                .AddScoped<IPerformerService, PerformerService>()
                .AddScoped<IEventService, EventService>()
+               .AddScoped<ITicketService, TicketService>()
+               .AddScoped<IBookingService, BookingService>()
         ;
 
     public static IServiceCollection AddAppMappings(this IServiceCollection services)

@@ -15,6 +15,8 @@ public interface IUnitOfWork : IAsyncDisposable
     IVenueRepository VenueRepository { get; }
     IPerformerRepository PerformerRepository { get; }
     IEventRepository EventRepository { get; }
+    ITicketRepository TicketRepository { get; }
+    IBookingRepository BookingRepository { get; }
 
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

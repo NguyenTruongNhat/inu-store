@@ -4,5 +4,5 @@ namespace INuStore.UseCase.Abstractions.Repositories;
 
 public interface IVenueRepository : IRepositoryBase<Venue, int>
 {
-    Task<List<Venue>> GetAllAsync(CancellationToken cancellationToken = default);
+    void RemoveSeats(List<Seat> seats);
 }

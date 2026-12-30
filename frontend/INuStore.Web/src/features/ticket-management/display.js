@@ -1,6 +1,3 @@
-export const sampleDataNote =
-  "Sample data. Changes are lost when you reload the page.";
-
 const currencyFormat = new Intl.NumberFormat("vi-VN", {
   style: "currency",
   currency: "VND",

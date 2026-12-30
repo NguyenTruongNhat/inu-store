@@ -17,22 +17,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
-import {
-  getEvents,
-  getTickets,
-  ticketingKeys,
-  updateTicketPrice,
-} from "./api.js";
-import { formatPrice } from "./display.js";
+import { ticketingKeys } from "@/lib/ticketing.js";
+import { formatPrice } from "@/lib/display.js";
 import {
   FilterSelect,
   Pager,
   QueryState,
   SearchForm,
   StatusBadge,
-} from "./ListControls.jsx";
+} from "@/components/ListControls.jsx";
+import { useListParams } from "@/hooks/use-list-params.js";
+import { getEvents, getTickets, updateTicketPrice } from "./api.js";
 import TicketPriceEditor from "./TicketPriceEditor.jsx";
-import { useListParams } from "./useListParams.js";
 
 const statusOptions = ["Available", "Held", "Booked"].map((value) => ({
   value,

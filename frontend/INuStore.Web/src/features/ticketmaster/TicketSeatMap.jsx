@@ -1,66 +1,91 @@
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { seatRows } from "./mockData.js";
 
 const seatStyles = {
-  available: "border-border bg-background text-foreground hover:bg-muted",
-  selected:
+  Available: "border-border bg-background text-foreground hover:bg-muted",
+  Selected:
     "border-primary bg-primary text-primary-foreground hover:bg-primary/80",
-  held: "border-border border-dashed bg-muted text-muted-foreground",
-  sold: "border-border bg-muted text-muted-foreground line-through",
+  Yours: "border-2 border-primary bg-muted text-foreground dark:border-primary",
+  Held: "border-border border-dashed bg-muted text-muted-foreground",
+  Sold: "border-border bg-muted text-muted-foreground line-through",
 };
 
 const seatLabels = {
-  available: "Còn trống",
-  selected: "Đang chọn",
-  held: "Đang giữ",
-  sold: "Đã bán",
+  Available: "Available",
+  Selected: "Selected",
+  Yours: "Your hold",
+  Held: "Held",
+  Sold: "Sold",
 };
 
-export default function TicketSeatMap({ statuses, selectedSeat, onSelect }) {
+function groupByRow(seats) {
+  const rows = new Map();
+  for (const seat of seats) {
+    if (!rows.has(seat.row)) rows.set(seat.row, []);
+    rows.get(seat.row).push(seat);
+  }
+  return [...rows];
+}
+
+export default function TicketSeatMap({
+  seats,
+  selectedTicketId,
+  yourTicketIds,
+  disabled,
+  onSelect,
+}) {
+  function displayStatus({ ticketId, status }) {
+    if (status === "Held" && yourTicketIds.includes(ticketId)) return "Yours";
+    if (status === "Available" && ticketId === selectedTicketId)
+      return "Selected";
+    return status;
+  }
+
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <CardTitle>
-          <h3>Sơ đồ ghế</h3>
+          <h2>Seat map</h2>
         </CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-4">
+      <CardContent className="grid min-w-0 gap-4">
         <div className="overflow-x-auto pb-1">
-          <div className="mx-auto grid min-w-76 max-w-lg gap-2 px-1 pb-1">
-            <p className="mb-2 rounded-lg border bg-muted px-3 py-2 text-center text-xs font-medium text-muted-foreground">
-              Sân khấu
+          <div className="mx-auto flex w-max min-w-full flex-col items-center gap-2 px-1 pb-1">
+            <p className="mb-2 w-full rounded-lg border bg-muted px-3 py-2 text-center text-xs font-medium text-muted-foreground">
+              Stage
             </p>
-            {seatRows.map(({ row, seats }) => (
+            {groupByRow(seats).map(([row, rowSeats]) => (
               <div
                 key={row}
-                className="grid grid-cols-[1rem_repeat(8,minmax(0,1fr))] items-center gap-1 sm:gap-2"
+                role="group"
+                aria-label={"Row " + row}
+                className="flex items-center gap-1.5"
               >
                 <span
                   aria-hidden="true"
-                  className="text-xs text-muted-foreground"
+                  className="w-5 text-xs text-muted-foreground"
                 >
                   {row}
                 </span>
-                {seats.map((seat) => {
-                  const isSelected = seat === selectedSeat;
-                  const status = isSelected ? "selected" : statuses[seat];
+                {rowSeats.map((seat) => {
+                  const status = displayStatus(seat);
+                  const name = seat.row + seat.number;
                   return (
                     <Button
-                      key={seat}
+                      key={seat.ticketId}
                       type="button"
-                      variant="outline"
+                      variant={status === "Selected" ? "default" : "outline"}
                       className={cn(
-                        "h-9 w-full min-w-0 px-0 text-xs disabled:opacity-80",
+                        "h-9 w-11 px-0 text-xs disabled:opacity-80",
                         seatStyles[status],
                       )}
-                      aria-label={`Ghế ${seat}, ${seatLabels[status].toLowerCase()}`}
-                      aria-pressed={isSelected}
-                      disabled={status === "held" || status === "sold"}
-                      onClick={() => onSelect(seat)}
+                      aria-label={`Seat ${name}, ${seatLabels[status].toLowerCase()}`}
+                      aria-pressed={status === "Selected"}
+                      disabled={disabled || seat.status !== "Available"}
+                      onClick={() => onSelect(seat.ticketId)}
                     >
-                      {seat}
+                      {name}
                     </Button>
                   );
                 })}

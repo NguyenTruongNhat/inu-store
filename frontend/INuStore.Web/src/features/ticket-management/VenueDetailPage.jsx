@@ -7,14 +7,9 @@ import { PageHeading } from "@/components/ConsolePage.jsx";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
-import {
-  deleteVenue,
-  getVenueById,
-  ticketingError,
-  ticketingKeys,
-  updateVenue,
-} from "./api.js";
-import { DetailList, QueryState } from "./ListControls.jsx";
+import { ticketingError, ticketingKeys } from "@/lib/ticketing.js";
+import { DetailList, QueryState } from "@/components/ListControls.jsx";
+import { deleteVenue, getVenueById, updateVenue } from "./api.js";
 import VenueEditor from "./VenueEditor.jsx";
 import VenueSeatMap from "./VenueSeatMap.jsx";
 

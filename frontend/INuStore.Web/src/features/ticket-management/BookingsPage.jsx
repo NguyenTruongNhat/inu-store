@@ -19,14 +19,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
-import {
-  cancelBooking,
-  getBookings,
-  getEvents,
-  ticketingError,
-  ticketingKeys,
-} from "./api.js";
-import { formatDate, formatPrice } from "./display.js";
+import { ticketingError, ticketingKeys } from "@/lib/ticketing.js";
+import { formatDate, formatPrice } from "@/lib/display.js";
 import {
   DetailList,
   FilterSelect,
@@ -34,8 +28,9 @@ import {
   QueryState,
   SearchForm,
   StatusBadge,
-} from "./ListControls.jsx";
-import { useListParams } from "./useListParams.js";
+} from "@/components/ListControls.jsx";
+import { useListParams } from "@/hooks/use-list-params.js";
+import { cancelBooking, getBookings, getEvents } from "./api.js";
 
 const statusOptions = ["Pending", "Confirmed", "Cancelled", "Expired"].map(
   (value) => ({ value, label: value }),

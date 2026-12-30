@@ -5,8 +5,8 @@ import FormField from "@/components/FormField.jsx";
 import { FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useApiFormErrors } from "@/hooks/use-api-form-errors.js";
-import { ticketingError } from "./api.js";
-import { FormActions } from "./ListControls.jsx";
+import { ticketingError } from "@/lib/ticketing.js";
+import { FormActions } from "@/components/ListControls.jsx";
 import { createVenueSchema, updateVenueSchema } from "./venueSchema.js";
 
 export default function VenueEditor({ venue, onClose, onSave, returnFocus }) {

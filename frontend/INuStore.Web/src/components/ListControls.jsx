@@ -9,7 +9,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { ticketingError } from "./api.js";
+import { ticketingError } from "@/lib/ticketing.js";
 
 const statusVariants = {
   Available: "outline",

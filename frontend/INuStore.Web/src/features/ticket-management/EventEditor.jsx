@@ -10,13 +10,13 @@ import {
 } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { useApiFormErrors } from "@/hooks/use-api-form-errors.js";
-import { ticketingError } from "./api.js";
+import { ticketingError } from "@/lib/ticketing.js";
+import { FormActions } from "@/components/ListControls.jsx";
 import {
   createEventSchema,
   eventCategories,
   toLocalInput,
 } from "./eventSchema.js";
-import { FormActions } from "./ListControls.jsx";
 
 export default function EventEditor({
   event,

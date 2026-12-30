@@ -29,8 +29,17 @@ const NotificationDetailPage = lazy(
   () => import("./features/notifications/NotificationDetailPage.jsx"),
 );
 const FilesPage = lazy(() => import("./features/files/FilesPage.jsx"));
-const TicketMasterPage = lazy(
-  () => import("./features/ticketmaster/TicketMasterPage.jsx"),
+const EventCatalogPage = lazy(
+  () => import("./features/ticketmaster/EventCatalogPage.jsx"),
+);
+const EventSeatsPage = lazy(
+  () => import("./features/ticketmaster/EventSeatsPage.jsx"),
+);
+const CheckoutPage = lazy(
+  () => import("./features/ticketmaster/CheckoutPage.jsx"),
+);
+const MyBookingsPage = lazy(
+  () => import("./features/ticketmaster/MyBookingsPage.jsx"),
 );
 const VenuesPage = lazy(
   () => import("./features/ticket-management/VenuesPage.jsx"),
@@ -110,7 +119,16 @@ export default function AppRoutes() {
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<ConsoleEntry />}>
           <Route index element={<OverviewPage />} />
-          <Route path="/ticketmaster" element={<TicketMasterPage />} />
+          <Route path="/ticketmaster" element={<EventCatalogPage />} />
+          <Route
+            path="/ticketmaster/events/:eventId"
+            element={<EventSeatsPage />}
+          />
+          <Route
+            path="/ticketmaster/events/:eventId/checkout/:bookingId"
+            element={<CheckoutPage />}
+          />
+          <Route path="/ticketmaster/bookings" element={<MyBookingsPage />} />
           <Route
             path="/ticketing/venues"
             element={

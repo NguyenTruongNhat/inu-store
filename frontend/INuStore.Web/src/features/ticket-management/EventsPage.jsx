@@ -20,26 +20,25 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
+import { ticketingError, ticketingKeys } from "@/lib/ticketing.js";
+import { formatDate } from "@/lib/display.js";
+import {
+  DetailList,
+  FilterSelect,
+  QueryState,
+  SearchForm,
+} from "@/components/ListControls.jsx";
+import { useListParams } from "@/hooks/use-list-params.js";
 import {
   createEvent,
   deleteEvent,
   getEvents,
   getPerformers,
   getVenues,
-  ticketingError,
-  ticketingKeys,
   updateEvent,
 } from "./api.js";
-import { formatDate } from "./display.js";
 import EventEditor from "./EventEditor.jsx";
 import { eventCategories } from "./eventSchema.js";
-import {
-  DetailList,
-  FilterSelect,
-  QueryState,
-  SearchForm,
-} from "./ListControls.jsx";
-import { useListParams } from "./useListParams.js";
 
 function EventTable({ events, onSelect }) {
   return (

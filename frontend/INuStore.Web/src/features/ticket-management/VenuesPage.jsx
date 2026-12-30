@@ -17,9 +17,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuthStore } from "@/features/auth/sessionStore.js";
-import { createVenue, getVenues, ticketingKeys } from "./api.js";
-import { QueryState, SearchForm } from "./ListControls.jsx";
-import { useListParams } from "./useListParams.js";
+import { ticketingKeys } from "@/lib/ticketing.js";
+import { QueryState, SearchForm } from "@/components/ListControls.jsx";
+import { useListParams } from "@/hooks/use-list-params.js";
+import { createVenue, getVenues } from "./api.js";
 import VenueEditor from "./VenueEditor.jsx";
 
 function VenueTable({ venues }) {
